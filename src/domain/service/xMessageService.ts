@@ -1,4 +1,4 @@
-import { MessageFlags, type Message } from "discord.js";
+import { MessageFlags, PartialGroupDMChannel, type Message } from "discord.js";
 import { prisma } from "../prisma";
 
 /**
@@ -7,6 +7,8 @@ import { prisma } from "../prisma";
  * @param message
  */
 export const convertXMessage = async (message: Message): Promise<void> => {
+  if (message.channel instanceof PartialGroupDMChannel) return;
+
   // 「twitter.com」「x.com」を「fxtwitter.com」に変換、ついでにクエリパラメータを削除
   const regexp = /(https:\/\/)(twitter|x)(.com\/[\w]+\/status\/\d+)(\?\S*)?/g;
   const matches = message.content.matchAll(regexp);

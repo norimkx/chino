@@ -1,4 +1,4 @@
-import { type Message } from "discord.js";
+import { PartialGroupDMChannel, type Message } from "discord.js";
 import { loadGiftCodeChannels } from "../model/giftCodeChannelModel";
 import { prisma } from "../prisma";
 
@@ -8,6 +8,8 @@ import { prisma } from "../prisma";
  * @param message
  */
 export const createGiftCodeUrl = async (message: Message): Promise<void> => {
+  if (message.channel instanceof PartialGroupDMChannel) return;
+
   const giftCodeChannels = await loadGiftCodeChannels();
   const channel = giftCodeChannels.find((c) => c.id === message.channelId);
   if (channel == null) return;
