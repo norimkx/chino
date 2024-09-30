@@ -1,4 +1,5 @@
 import {
+  InteractionContextType,
   PermissionFlagsBits,
   SlashCommandBuilder,
   type ChatInputCommandInteraction,
@@ -47,7 +48,10 @@ export const command: Chino.SlashCommand = {
         .setDescription("Check the list of reaction roles")
     )
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
-    .setDMPermission(false),
+    .setContexts(
+      InteractionContextType.Guild,
+      InteractionContextType.PrivateChannel
+    ),
   execute: async (interaction: ChatInputCommandInteraction) => {
     if (interaction.options.getSubcommand() === "add") {
       await reactionRoleService.addReactionRole(interaction);
