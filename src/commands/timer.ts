@@ -14,7 +14,7 @@ export const command: Chino.SlashCommand = {
         .setName("min")
         .setDescription("Minutes")
         .setRequired(true)
-        .setMaxValue(720)
+        .setMaxValue(59)
         .setMinValue(0)
     )
     .addIntegerOption((option) =>
@@ -34,13 +34,14 @@ export const command: Chino.SlashCommand = {
     await interaction.reply(
       `${min}:${padSec} のタイマーをセットしました。<t:${endTimestamp}:R>に終了`
     );
+    const message = await interaction.fetchReply();
     await setTimeout(duration);
-    await interaction.editReply(`${min}:${padSec} のタイマーが終了しました`);
-    const followUp = await interaction.followUp({
+    await message.edit(`${min}:${padSec} のタイマーが終了しました`);
+    const followUp = await message.reply({
       content: "…時間です",
       tts: true,
     });
-    await setTimeout(5000);
+    await setTimeout(10000);
     await followUp.delete();
   },
 };
