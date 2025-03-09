@@ -311,9 +311,11 @@ export const listReactionRole = async (
       (reactionRole) =>
         `${unescapeEmoji(reactionRole.emoji)} - <@&${reactionRole.roleId}>`
     );
+  const description =
+    descriptions.length > 0 ? descriptions.join("\n") : "No Reaction Roles";
   const embed = new EmbedBuilder()
     .setTitle("Reaction Roles")
-    .setDescription(descriptions.join("\n"));
+    .setDescription(description);
   await interaction.reply({ embeds: [embed], ephemeral: true });
 };
 
