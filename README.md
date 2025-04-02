@@ -8,21 +8,6 @@
 
 ## 環境構築
 
-### .env
-
-```ini
-CHINO_TOKEN=
-CHINO_APP_ID=
-
-FUYU_TOKEN=
-FUYU_APP_ID=
-
-GUILD_ID=
-
-DISCORD_TOKEN=
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/chino"
-```
-
 ### DB
 
 ```sql
