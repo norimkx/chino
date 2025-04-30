@@ -17,8 +17,8 @@ export const createGiftCodeUrl = async (message: Message): Promise<void> => {
   // 英数字以外が含まれていたら終了
   if (/[^A-Za-z0-9\s]/.test(message.content)) return;
 
-  // ギフトコードは6文字以上
-  const regexp = /\b[A-Za-z0-9]{6,}\b/g;
+  // ギフトコードは4文字以上
+  const regexp = /\b[A-Za-z0-9]{4,}\b/g;
   const rawCodes = message.content.match(regexp);
   if (rawCodes == null) return;
 
