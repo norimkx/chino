@@ -22,7 +22,7 @@ import { prisma } from "../prisma";
  */
 export const addRole = async (
   reaction: MessageReaction,
-  user: User
+  user: User,
 ): Promise<void> => {
   if (user.bot) return;
 
@@ -74,7 +74,7 @@ export const addRole = async (
  */
 export const removeRole = async (
   reaction: MessageReaction,
-  user: User
+  user: User,
 ): Promise<void> => {
   if (user.bot) return;
 
@@ -114,7 +114,7 @@ export const removeRole = async (
  * @param interaction
  */
 export const addReactionRole = async (
-  interaction: ChatInputCommandInteraction
+  interaction: ChatInputCommandInteraction,
 ): Promise<void> => {
   const messageId = interaction.options.getString("message_id", true);
   const emoji = interaction.options.getString("emoji", true);
@@ -139,7 +139,7 @@ export const addReactionRole = async (
   // 同じメッセージに同じ絵文字で登録しようとしていないかチェック
   {
     const reactionRole = reactionRoles.find(
-      (r) => r.messageId === messageId && r.emoji === escapeEmoji(emoji)
+      (r) => r.messageId === messageId && r.emoji === escapeEmoji(emoji),
     );
     if (reactionRole != null) {
       await interaction.reply({
@@ -154,7 +154,7 @@ export const addReactionRole = async (
   if (isCustomEmoji(emoji)) {
     // カスタム絵文字が使用可能かチェック
     const customEmoji = interaction.client.emojis.cache.find(
-      (e) => e.toString() === emoji
+      (e) => e.toString() === emoji,
     );
     if (customEmoji == null) {
       await interaction.reply({
@@ -234,7 +234,7 @@ export const addReactionRole = async (
  * @param interaction
  */
 export const removeReactionRole = async (
-  interaction: ChatInputCommandInteraction
+  interaction: ChatInputCommandInteraction,
 ): Promise<void> => {
   const role = interaction.options.getRole("role", true);
 
@@ -253,7 +253,7 @@ export const removeReactionRole = async (
 
   try {
     const channel = await interaction.client.channels.fetch(
-      reactionRole.channelId
+      reactionRole.channelId,
     );
     if (channel instanceof BaseGuildTextChannel) {
       try {
@@ -263,12 +263,12 @@ export const removeReactionRole = async (
         // 該当メッセージから設定したリアクションを削除
         const emoji = unescapeEmoji(reactionRole.emoji);
         const reaction = message.reactions.cache.find(
-          (reaction) => reaction.emoji.toString() === emoji
+          (reaction) => reaction.emoji.toString() === emoji,
         );
         await reaction?.remove();
       } catch (error) {
         console.error(
-          "Failed to fetch the message while removing the reaction role."
+          "Failed to fetch the message while removing the reaction role.",
         );
       }
     }
@@ -302,14 +302,14 @@ export const removeReactionRole = async (
  * @param interaction
  */
 export const listReactionRole = async (
-  interaction: ChatInputCommandInteraction
+  interaction: ChatInputCommandInteraction,
 ): Promise<void> => {
   const reactionRoles = await fetchReactionRoles();
   const descriptions = reactionRoles
     .filter((reactionRole) => reactionRole.guildId === interaction.guildId)
     .map(
       (reactionRole) =>
-        `${unescapeEmoji(reactionRole.emoji)} - <@&${reactionRole.roleId}>`
+        `${unescapeEmoji(reactionRole.emoji)} - <@&${reactionRole.roleId}>`,
     );
   const description =
     descriptions.length > 0 ? descriptions.join("\n") : "No Reaction Roles";
@@ -320,7 +320,7 @@ export const listReactionRole = async (
 };
 
 const findReactionRole = async (
-  reaction: MessageReaction
+  reaction: MessageReaction,
 ): Promise<ReactionRole | undefined> => {
   const reactionRoles = await loadReactionRoles();
   return reactionRoles.find((r) => {

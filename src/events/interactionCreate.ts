@@ -15,7 +15,7 @@ export const event: Chino.Event = {
     const command = interaction.client.commands.get(interaction.commandName);
     if (command == null) {
       console.error(
-        `No command matching ${interaction.commandName} was found.`
+        `No command matching ${interaction.commandName} was found.`,
       );
       return;
     }

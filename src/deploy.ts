@@ -33,7 +33,7 @@ const main = async (global: boolean = false): Promise<void> => {
       commands.push(command.data.toJSON());
     } else {
       console.log(
-        `[WARNING] The command at ${filePath} is missing a required "data" or "execute" property.`
+        `[WARNING] The command at ${filePath} is missing a required "data" or "execute" property.`,
       );
     }
   }
@@ -44,16 +44,16 @@ const main = async (global: boolean = false): Promise<void> => {
   try {
     console.log(`Deploy commands ${global ? "globally" : "to the guild"}.`);
     console.log(
-      `Started refreshing ${commands.length} application (/) commands.`
+      `Started refreshing ${commands.length} application (/) commands.`,
     );
     const data = await rest.put(
       global
         ? Routes.applicationCommands(clientId)
         : Routes.applicationGuildCommands(clientId, guildId),
-      { body: commands }
+      { body: commands },
     );
     console.log(
-      `Successfully reloaded ${(data as any[]).length} application (/) commands.`
+      `Successfully reloaded ${(data as any[]).length} application (/) commands.`,
     );
   } catch (error) {
     console.error(error);

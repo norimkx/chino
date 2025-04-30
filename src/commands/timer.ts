@@ -15,14 +15,14 @@ export const command: Chino.SlashCommand = {
         .setDescription("Minutes")
         .setRequired(true)
         .setMaxValue(59)
-        .setMinValue(0)
+        .setMinValue(0),
     )
     .addIntegerOption((option) =>
       option
         .setName("sec")
         .setDescription("Seconds")
         .setMaxValue(59)
-        .setMinValue(0)
+        .setMinValue(0),
     )
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
   execute: async (interaction: ChatInputCommandInteraction) => {
@@ -32,7 +32,7 @@ export const command: Chino.SlashCommand = {
     const duration = (min * 60 + sec) * 1000;
     const endTimestamp = Math.round((Date.now() + duration) / 1000);
     await interaction.reply(
-      `${min}:${padSec} のタイマーをセットしました。<t:${endTimestamp}:R>に終了`
+      `${min}:${padSec} のタイマーをセットしました。<t:${endTimestamp}:R>に終了`,
     );
     const message = await interaction.fetchReply();
     await setTimeout(duration);

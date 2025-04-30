@@ -15,42 +15,42 @@ export const command: Chino.SlashCommand = {
         .setName("add")
         .setDescription("Add a reaction role")
         .addRoleOption((option) =>
-          option.setName("role").setDescription("Role").setRequired(true)
+          option.setName("role").setDescription("Role").setRequired(true),
         )
         .addStringOption((option) =>
           option
             .setName("message_id")
             .setDescription("Message ID")
-            .setRequired(true)
+            .setRequired(true),
         )
         .addStringOption((option) =>
-          option.setName("emoji").setDescription("Emoji").setRequired(true)
+          option.setName("emoji").setDescription("Emoji").setRequired(true),
         )
         .addBooleanOption((option) =>
           option
             .setName("secret")
             .setDescription(
-              "Remove a reaction after adding a role or not (default: False)"
-            )
-        )
+              "Remove a reaction after adding a role or not (default: False)",
+            ),
+        ),
     )
     .addSubcommand((subcommand) =>
       subcommand
         .setName("remove")
         .setDescription("Remove a reaction role")
         .addRoleOption((option) =>
-          option.setName("role").setDescription("Role").setRequired(true)
-        )
+          option.setName("role").setDescription("Role").setRequired(true),
+        ),
     )
     .addSubcommand((subcommand) =>
       subcommand
         .setName("list")
-        .setDescription("Check the list of reaction roles")
+        .setDescription("Check the list of reaction roles"),
     )
     .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
     .setContexts(
       InteractionContextType.Guild,
-      InteractionContextType.PrivateChannel
+      InteractionContextType.PrivateChannel,
     ),
   execute: async (interaction: ChatInputCommandInteraction) => {
     if (interaction.options.getSubcommand() === "add") {
