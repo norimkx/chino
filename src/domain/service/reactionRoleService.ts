@@ -11,6 +11,7 @@ import {
   EmbedBuilder,
   Events,
   Message,
+  MessageFlags,
   MessageReaction,
   PartialMessageReaction,
 } from "discord.js";
@@ -128,7 +129,7 @@ export const addReactionRole = async (
     if (reactionRole != null) {
       await interaction.reply({
         content: "The reaction role already exists.",
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -142,7 +143,7 @@ export const addReactionRole = async (
     if (reactionRole != null) {
       await interaction.reply({
         content: "Duplicate emoji in the message.",
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -157,7 +158,7 @@ export const addReactionRole = async (
     if (customEmoji == null) {
       await interaction.reply({
         content: "This emoji is not available.",
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -166,7 +167,7 @@ export const addReactionRole = async (
     if (emojiLength(emoji) !== 1) {
       await interaction.reply({
         content: "Please enter only one emoji.",
-        ephemeral: true,
+        flags: MessageFlags.Ephemeral,
       });
       return;
     }
@@ -183,7 +184,7 @@ export const addReactionRole = async (
     console.error(error);
     await interaction.reply({
       content: "Failed to fetch the message.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return;
   }
@@ -212,7 +213,7 @@ export const addReactionRole = async (
 
     await interaction.reply({
       content: `Added the reaction role: <@&${role.id}>`,
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
 
     // リアクションロールオブジェクトを更新
@@ -221,7 +222,7 @@ export const addReactionRole = async (
     console.error(error);
     await interaction.reply({
       content: "Failed to add the reaction role.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
   }
 };
@@ -242,7 +243,7 @@ export const removeReactionRole = async (
   if (reactionRole == null) {
     await interaction.reply({
       content: "The reaction role does not exist.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
     return;
   }
@@ -279,7 +280,7 @@ export const removeReactionRole = async (
 
     await interaction.reply({
       content: `Removed the reaction role: <@&${role.id}>`,
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
 
     // リアクションロールオブジェクトを更新
@@ -288,7 +289,7 @@ export const removeReactionRole = async (
     console.error(error);
     await interaction.reply({
       content: "An unexpected error occurred.",
-      ephemeral: true,
+      flags: MessageFlags.Ephemeral,
     });
   }
 };
@@ -311,7 +312,7 @@ export const listReactionRole = async (
   const embed = new EmbedBuilder()
     .setTitle("Reaction Roles")
     .setDescription(description);
-  await interaction.reply({ embeds: [embed], ephemeral: true });
+  await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 };
 
 const findReactionRole = async (
