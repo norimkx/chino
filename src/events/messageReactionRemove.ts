@@ -1,10 +1,10 @@
-import { Events, type MessageReaction, type User } from "discord.js";
-import * as reactionRoleService from "../domain/service/reactionRoleService";
+import { removeRole } from "@/domain/service/reactionRoleService";
+import { Events, MessageReaction, User } from "discord.js";
 
 export const event: Chino.Event = {
   name: Events.MessageReactionRemove,
   once: false,
   execute: async (reaction: MessageReaction, user: User) => {
-    await reactionRoleService.removeRole(reaction, user);
+    await removeRole(reaction, user);
   },
 };

@@ -1,8 +1,4 @@
-import {
-  PermissionFlagsBits,
-  SlashCommandBuilder,
-  type ChatInputCommandInteraction,
-} from "discord.js";
+import { ChatInputCommandInteraction, SlashCommandBuilder } from "discord.js";
 import { setTimeout } from "node:timers/promises";
 
 export const command: Chino.SlashCommand = {
@@ -23,24 +19,25 @@ export const command: Chino.SlashCommand = {
         .setDescription("Seconds")
         .setMaxValue(59)
         .setMinValue(0),
-    )
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator),
+    ),
   execute: async (interaction: ChatInputCommandInteraction) => {
     const min = interaction.options.getInteger("min", true);
     const sec = interaction.options.getInteger("sec") ?? 0;
-    const padSec = String(sec).padStart(2, "0");
-    const duration = (min * 60 + sec) * 1000;
-    const endTimestamp = Math.round((Date.now() + duration) / 1000);
+    const padSec = sec.toFixed().padStart(2, "0");
+    const duration = (min * 60 + sec) * 1000; // millisec
+    const endTimestamp = Math.round((Date.now() + duration) / 1000); // sec
+
     await interaction.reply(
-      `${min}:${padSec} のタイマーをセットしました。<t:${endTimestamp}:R>に終了`,
+      `${min.toFixed()}:${padSec} のタイマーをセットしました。<t:${endTimestamp.toFixed()}:R>に終了`,
     );
+
+    // 最初のレスポンスから 15 分経過するとインタラクショントークンが失効するため、メッセージをフェッチしておく
     const message = await interaction.fetchReply();
+
     await setTimeout(duration);
-    await message.edit(`${min}:${padSec} のタイマーが終了しました`);
-    const followUp = await message.reply({
-      content: "…時間です",
-      tts: true,
-    });
+    await message.edit(`${min.toFixed()}:${padSec} のタイマーが終了しました`);
+    const followUp = await message.reply({ content: "…時間です", tts: true });
+
     await setTimeout(10000);
     await followUp.delete();
   },

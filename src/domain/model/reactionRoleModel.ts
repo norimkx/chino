@@ -1,5 +1,5 @@
-import { type ReactionRole } from "@prisma/client";
-import { prisma } from "../prisma";
+import { prisma } from "@/domain/prisma";
+import { ReactionRole } from "@prisma/client";
 
 let reactionRoles: ReactionRole[] | undefined;
 

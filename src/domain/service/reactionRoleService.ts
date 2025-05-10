@@ -1,21 +1,21 @@
-import { type ReactionRole } from "@prisma/client";
-import {
-  BaseGuildTextChannel,
-  EmbedBuilder,
-  type ChatInputCommandInteraction,
-  type Message,
-  type MessageReaction,
-  type User,
-} from "discord.js";
 import {
   fetchReactionRoles,
   loadReactionRoles,
-} from "../model/reactionRoleModel";
-import { prisma } from "../prisma";
+} from "@/domain/model/reactionRoleModel";
+import { prisma } from "@/domain/prisma";
+import { ReactionRole } from "@prisma/client";
+import {
+  BaseGuildTextChannel,
+  ChatInputCommandInteraction,
+  EmbedBuilder,
+  Message,
+  MessageReaction,
+  User,
+} from "discord.js";
 
 /**
  * リアクションに反応してロールを付与する。
- * リアクションロールが `secret` の場合、ロールを付与または解除する。
+ * リアクションロールが secret の場合、ロールを付与または解除する。
  *
  * @param reaction
  * @param user
@@ -26,6 +26,7 @@ export const addRole = async (
 ): Promise<void> => {
   if (user.bot) return;
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (reaction.partial) {
     try {
       await reaction.fetch();
@@ -78,6 +79,7 @@ export const removeRole = async (
 ): Promise<void> => {
   if (user.bot) return;
 
+  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (reaction.partial) {
     try {
       await reaction.fetch();
@@ -269,6 +271,7 @@ export const removeReactionRole = async (
       } catch (error) {
         console.error(
           "Failed to fetch the message while removing the reaction role.",
+          error,
         );
       }
     }

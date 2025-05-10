@@ -1,15 +1,15 @@
-import { MessageFlags, PartialGroupDMChannel, type Message } from "discord.js";
-import { prisma } from "../prisma";
+import { prisma } from "@/domain/prisma";
+import { Message, MessageFlags, PartialGroupDMChannel } from "discord.js";
 
 /**
- * X（旧Twitter）のリンクが含まれるメッセージに反応して、FxTwitterのリンクを送信する。
+ * X（旧 Twitter）のリンクが含まれるメッセージに反応して、FxTwitter のリンクを送信する。
  *
  * @param message
  */
 export const convertXMessage = async (message: Message): Promise<void> => {
   if (message.channel instanceof PartialGroupDMChannel) return;
 
-  // 「twitter.com」「x.com」を「fxtwitter.com」に変換、ついでにクエリパラメータを削除
+  // 「twitter.com」「x.com」を「fxtwitter.com」に変換し、クエリパラメータを削除
   const regexp = /(https:\/\/)(twitter|x)(.com\/[\w]+\/status\/\d+)(\?\S*)?/g;
   const matches = message.content.matchAll(regexp);
   const urls: string[] = [];
@@ -17,20 +17,20 @@ export const convertXMessage = async (message: Message): Promise<void> => {
     urls.push(`${match[1]}fxtwitter${match[3]}`);
   }
 
-  // XのURLが含まれていなければ終了
+  // X の URL が含まれていなければ終了
   if (urls.length === 0) return;
 
-  // URLを5個ずつに分割
-  const splittedUrls = splitArray(urls);
+  // URL を 5 個ずつに分割
+  const splitUrls = splitArray(urls);
 
-  const data: Array<{ sourceId: string; targetId: string }> = [];
+  const data: { sourceId: string; targetId: string }[] = [];
 
   try {
     // 元メッセージの埋め込みを抑制
     await message.edit({ flags: MessageFlags.SuppressEmbeds });
 
-    // 変換したURLを送信
-    for (const u of splittedUrls) {
+    // 変換した URL を送信
+    for (const u of splitUrls) {
       const target = await message.channel.send(u.join("\n"));
       data.push({ sourceId: message.id, targetId: target.id });
     }
@@ -43,7 +43,7 @@ export const convertXMessage = async (message: Message): Promise<void> => {
 };
 
 /**
- * FxTwitterに変換後のメッセージを削除する。
+ * FxTwitter に変換後のメッセージを削除する。
  *
  * @param message
  */

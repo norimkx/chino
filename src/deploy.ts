@@ -1,7 +1,7 @@
 import {
   REST,
+  RESTPostAPIChatInputApplicationCommandsJSONBody,
   Routes,
-  type RESTPostAPIChatInputApplicationCommandsJSONBody,
 } from "discord.js";
 import dotenv from "dotenv";
 import fs from "node:fs";
@@ -9,11 +9,13 @@ import path from "node:path";
 
 dotenv.config();
 
-const main = async (global: boolean = false): Promise<void> => {
+const main = async (isGlobal = false): Promise<void> => {
   // 環境変数読み込み
-  const token = global ? process.env.CHINO_TOKEN : process.env.FUYU_TOKEN;
-  const clientId = global ? process.env.CHINO_APP_ID : process.env.FUYU_APP_ID;
-  const guildId = global ? "" : process.env.GUILD_ID;
+  const token = isGlobal ? process.env.CHINO_TOKEN : process.env.FUYU_TOKEN;
+  const clientId = isGlobal
+    ? process.env.CHINO_APP_ID
+    : process.env.FUYU_APP_ID;
+  const guildId = isGlobal ? "" : process.env.GUILD_ID;
 
   if (token == null || clientId == null || guildId == null) {
     throw new Error("Could not get environment variables.");
@@ -28,7 +30,7 @@ const main = async (global: boolean = false): Promise<void> => {
 
   for (const file of commandFiles) {
     const filePath = path.join(commandsPath, file);
-    const { command }: Chino.CommandModule = await import(filePath);
+    const { command } = (await import(filePath)) as Chino.CommandModule;
     if ("data" in command && "execute" in command) {
       commands.push(command.data.toJSON());
     } else {
@@ -42,18 +44,18 @@ const main = async (global: boolean = false): Promise<void> => {
 
   // コマンドをデプロイ
   try {
-    console.log(`Deploy commands ${global ? "globally" : "to the guild"}.`);
+    console.log(`Deploy commands ${isGlobal ? "globally" : "to the guild"}.`);
     console.log(
-      `Started refreshing ${commands.length} application (/) commands.`,
+      `Started refreshing ${commands.length.toFixed()} application (/) commands.`,
     );
     const data = await rest.put(
-      global
+      isGlobal
         ? Routes.applicationCommands(clientId)
         : Routes.applicationGuildCommands(clientId, guildId),
       { body: commands },
     );
     console.log(
-      `Successfully reloaded ${(data as any[]).length} application (/) commands.`,
+      `Successfully reloaded ${(data as unknown[]).length.toFixed()} application (/) commands.`,
     );
   } catch (error) {
     console.error(error);
@@ -61,6 +63,6 @@ const main = async (global: boolean = false): Promise<void> => {
 };
 
 const argv = process.argv;
-const global = argv[2] === "global";
+const isGlobal = argv[2] === "global";
 
-void main(global);
+void main(isGlobal);

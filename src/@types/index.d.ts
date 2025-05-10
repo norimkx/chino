@@ -1,10 +1,10 @@
 import {
-  type ChatInputCommandInteraction,
-  type ClientEvents,
-  type Collection,
-  type SlashCommandBuilder,
-  type SlashCommandOptionsOnlyBuilder,
-  type SlashCommandSubcommandsOnlyBuilder,
+  ChatInputCommandInteraction,
+  ClientEvents,
+  Collection,
+  SlashCommandBuilder,
+  SlashCommandOptionsOnlyBuilder,
+  SlashCommandSubcommandsOnlyBuilder,
 } from "discord.js";
 
 declare module "discord.js" {
@@ -36,7 +36,8 @@ declare global {
     interface Event {
       name: keyof ClientEvents;
       once: boolean;
-      execute: (...args: any[]) => Promise<void>;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      execute: (...args: any[]) => void | Promise<void>;
     }
   }
 }

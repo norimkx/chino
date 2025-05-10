@@ -1,11 +1,11 @@
-import { Events, type Message } from "discord.js";
-import * as xMessageService from "../domain/service/xMessageService";
+import { deleteXMessage } from "@/domain/service/xMessageService";
+import { Events, Message } from "discord.js";
 
 export const event: Chino.Event = {
   name: Events.MessageDelete,
   once: false,
   execute: async (message: Message) => {
-    if (message.author?.bot) return;
-    await xMessageService.deleteXMessage(message);
+    if (message.author.bot) return;
+    await deleteXMessage(message);
   },
 };

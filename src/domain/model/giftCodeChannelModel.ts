@@ -1,5 +1,5 @@
-import { type GiftCodeChannel } from "@prisma/client";
-import { prisma } from "../prisma";
+import { prisma } from "@/domain/prisma";
+import { GiftCodeChannel } from "@prisma/client";
 
 let giftCodeChannels: GiftCodeChannel[] | undefined;
 

@@ -26,7 +26,7 @@ const main = async (): Promise<void> => {
 
   for (const file of commandFiles) {
     const filePath = path.join(commandsPath, file);
-    const { command }: Chino.CommandModule = await import(filePath);
+    const { command } = (await import(filePath)) as Chino.CommandModule;
     if ("data" in command && "execute" in command) {
       client.commands.set(command.data.name, command);
     } else {
@@ -44,7 +44,7 @@ const main = async (): Promise<void> => {
 
   for (const file of eventFiles) {
     const filePath = path.join(eventsPath, file);
-    const { event }: Chino.EventModule = await import(filePath);
+    const { event } = (await import(filePath)) as Chino.EventModule;
     if (event.once) {
       client.once(event.name, (...args) => {
         void event.execute(...args);

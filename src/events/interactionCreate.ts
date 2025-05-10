@@ -1,14 +1,9 @@
-import {
-  Collection,
-  Events,
-  type CacheType,
-  type Interaction,
-} from "discord.js";
+import { Collection, Events, Interaction } from "discord.js";
 
 export const event: Chino.Event = {
   name: Events.InteractionCreate,
   once: false,
-  execute: async (interaction: Interaction<CacheType>) => {
+  execute: async (interaction: Interaction) => {
     if (!interaction.isChatInputCommand()) return;
 
     // 呼び出されたコマンドを取得
@@ -39,7 +34,7 @@ export const event: Chino.Event = {
         if (now < expirationTime) {
           const expiredTimestamp = Math.round(expirationTime / 1000);
           await interaction.reply({
-            content: `Please wait, you are on a cooldown for \`${command.data.name}\`. You can use it again <t:${expiredTimestamp}:R>.`,
+            content: `Please wait, you are on a cooldown for \`${command.data.name}\`. You can use it again <t:${expiredTimestamp.toFixed()}:R>.`,
             ephemeral: true,
           });
           return;

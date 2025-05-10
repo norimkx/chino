@@ -1,10 +1,14 @@
 import {
+  addReactionRole,
+  listReactionRole,
+  removeReactionRole,
+} from "@/domain/service/reactionRoleService";
+import {
+  ChatInputCommandInteraction,
   InteractionContextType,
   PermissionFlagsBits,
   SlashCommandBuilder,
-  type ChatInputCommandInteraction,
 } from "discord.js";
-import * as reactionRoleService from "../domain/service/reactionRoleService";
 
 export const command: Chino.SlashCommand = {
   data: new SlashCommandBuilder()
@@ -47,18 +51,18 @@ export const command: Chino.SlashCommand = {
         .setName("list")
         .setDescription("Check the list of reaction roles"),
     )
-    .setDefaultMemberPermissions(PermissionFlagsBits.Administrator)
+    .setDefaultMemberPermissions(PermissionFlagsBits.ManageRoles)
     .setContexts(
       InteractionContextType.Guild,
       InteractionContextType.PrivateChannel,
     ),
   execute: async (interaction: ChatInputCommandInteraction) => {
     if (interaction.options.getSubcommand() === "add") {
-      await reactionRoleService.addReactionRole(interaction);
+      await addReactionRole(interaction);
     } else if (interaction.options.getSubcommand() === "remove") {
-      await reactionRoleService.removeReactionRole(interaction);
+      await removeReactionRole(interaction);
     } else if (interaction.options.getSubcommand() === "list") {
-      await reactionRoleService.listReactionRole(interaction);
+      await listReactionRole(interaction);
     }
   },
 };
