@@ -16,10 +16,10 @@ const main = async (): Promise<void> => {
 };
 
 void main()
-  .then(async (): Promise<void> => {
+  .then(async () => {
     await prisma.$disconnect();
   })
-  .catch(async (e): Promise<void> => {
+  .catch(async (e: unknown) => {
     console.error(e);
     await prisma.$disconnect();
     process.exit(1);
