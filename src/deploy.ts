@@ -18,7 +18,7 @@ const main = async (isGlobal = false): Promise<void> => {
     : process.env.FUYU_APP_ID;
   const guildId = isGlobal ? "" : process.env.GUILD_ID;
 
-  if (token == null || clientId == null || guildId == null) {
+  if (!token || !clientId || !guildId) {
     throw new Error("Could not get environment variables.");
   }
 

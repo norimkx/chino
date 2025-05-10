@@ -1,14 +1,14 @@
 import { loadGiftCodeChannels } from "@/domain/model/giftCodeChannelModel";
 import { prisma } from "@/domain/prisma";
-import { Message, PartialGroupDMChannel } from "discord.js";
+import { ClientEvents, Events } from "discord.js";
 
 /**
  * ギフトコード交換用 URL を生成して送信する。
- *
- * @param message
  */
-export const createGiftCodeUrl = async (message: Message): Promise<void> => {
-  if (message.channel instanceof PartialGroupDMChannel) return;
+export const createGiftCodeUrl = async (
+  ...args: ClientEvents[Events.MessageCreate]
+): Promise<void> => {
+  const message = args[0];
 
   const giftCodeChannels = await loadGiftCodeChannels();
   const channel = giftCodeChannels.find((c) => c.id === message.channelId);
@@ -63,7 +63,7 @@ export const createGiftCodeUrl = async (message: Message): Promise<void> => {
     for (const code of newCodes) {
       data.push({ code, channelId: channel.id });
     }
-    await prisma.giftCode.createMany({ data: [...data] });
+    await prisma.giftCode.createMany({ data });
   } catch (error) {
     console.error(error);
   }

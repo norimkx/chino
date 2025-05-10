@@ -1,13 +1,13 @@
 import { prisma } from "@/domain/prisma";
-import { Message, MessageFlags, PartialGroupDMChannel } from "discord.js";
+import { ClientEvents, Events, MessageFlags } from "discord.js";
 
 /**
  * X（旧 Twitter）のリンクが含まれるメッセージに反応して、FxTwitter のリンクを送信する。
- *
- * @param message
  */
-export const convertXMessage = async (message: Message): Promise<void> => {
-  if (message.channel instanceof PartialGroupDMChannel) return;
+export const convertXMessage = async (
+  ...args: ClientEvents[Events.MessageCreate]
+): Promise<void> => {
+  const message = args[0];
 
   // 「twitter.com」「x.com」を「fxtwitter.com」に変換し、クエリパラメータを削除
   const regexp = /(https:\/\/)(twitter|x)(.com\/[\w]+\/status\/\d+)(\?\S*)?/g;
@@ -20,16 +20,15 @@ export const convertXMessage = async (message: Message): Promise<void> => {
   // X の URL が含まれていなければ終了
   if (urls.length === 0) return;
 
-  // URL を 5 個ずつに分割
-  const splitUrls = splitArray(urls);
-
-  const data: { sourceId: string; targetId: string }[] = [];
-
   try {
     // 元メッセージの埋め込みを抑制
     await message.edit({ flags: MessageFlags.SuppressEmbeds });
 
+    // URL を 5 個ずつに分割
+    const splitUrls = splitArray(urls);
+
     // 変換した URL を送信
+    const data: { sourceId: string; targetId: string }[] = [];
     for (const u of splitUrls) {
       const target = await message.channel.send(u.join("\n"));
       data.push({ sourceId: message.id, targetId: target.id });
@@ -44,20 +43,19 @@ export const convertXMessage = async (message: Message): Promise<void> => {
 
 /**
  * FxTwitter に変換後のメッセージを削除する。
- *
- * @param message
  */
-export const deleteXMessage = async (message: Message): Promise<void> => {
+export const deleteXMessage = async (
+  ...args: ClientEvents[Events.MessageDelete]
+): Promise<void> => {
+  const message = args[0];
   try {
     const xMessages = await prisma.xMessage.findMany({
       where: { sourceId: message.id },
     });
-
     for (const xMessage of xMessages) {
       const target = await message.channel.messages.fetch(xMessage.targetId);
       await target.delete();
     }
-
     await prisma.xMessage.deleteMany({ where: { sourceId: message.id } });
   } catch (error) {
     console.error(error);

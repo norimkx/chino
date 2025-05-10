@@ -1,5 +1,5 @@
 import { SlashCommand } from "@/types/chino";
-import { ChatInputCommandInteraction, SlashCommandBuilder } from "discord.js";
+import { SlashCommandBuilder } from "discord.js";
 import { setTimeout } from "node:timers/promises";
 
 export const command: SlashCommand = {
@@ -21,7 +21,7 @@ export const command: SlashCommand = {
         .setMaxValue(59)
         .setMinValue(0),
     ),
-  execute: async (interaction: ChatInputCommandInteraction) => {
+  execute: async (interaction) => {
     const min = interaction.options.getInteger("min", true);
     const sec = interaction.options.getInteger("sec") ?? 0;
     const padSec = sec.toFixed().padStart(2, "0");

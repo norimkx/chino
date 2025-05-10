@@ -7,26 +7,26 @@ import { ReactionRole } from "@prisma/client";
 import {
   BaseGuildTextChannel,
   ChatInputCommandInteraction,
+  ClientEvents,
   EmbedBuilder,
+  Events,
   Message,
   MessageReaction,
-  User,
+  PartialMessageReaction,
 } from "discord.js";
 
 /**
  * リアクションに反応してロールを付与する。
  * リアクションロールが secret の場合、ロールを付与または解除する。
- *
- * @param reaction
- * @param user
  */
 export const addRole = async (
-  reaction: MessageReaction,
-  user: User,
+  ...args: ClientEvents[Events.MessageReactionAdd]
 ): Promise<void> => {
+  const reaction = args[0];
+  const user = args[1];
+
   if (user.bot) return;
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (reaction.partial) {
     try {
       await reaction.fetch();
@@ -44,7 +44,7 @@ export const addRole = async (
 
   try {
     const guild = reaction.message.guild;
-    const member = await guild?.members.fetch(user);
+    const member = await guild?.members.fetch(user.id);
     if (member == null) return;
 
     // ロールを付与または解除する
@@ -60,7 +60,7 @@ export const addRole = async (
 
     // secretの場合、リアクションを削除する
     if (secret) {
-      await reaction.users.remove(user);
+      await reaction.users.remove(user.id);
     }
   } catch (error) {
     console.error(error);
@@ -69,17 +69,15 @@ export const addRole = async (
 
 /**
  * リアクションに反応してロールを解除する。
- *
- * @param reaction
- * @param user
  */
 export const removeRole = async (
-  reaction: MessageReaction,
-  user: User,
+  ...args: ClientEvents[Events.MessageReactionAdd]
 ): Promise<void> => {
+  const reaction = args[0];
+  const user = args[1];
+
   if (user.bot) return;
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   if (reaction.partial) {
     try {
       await reaction.fetch();
@@ -99,7 +97,7 @@ export const removeRole = async (
 
   try {
     const guild = reaction.message.guild;
-    const member = await guild?.members.fetch(user);
+    const member = await guild?.members.fetch(user.id);
     if (member == null) return;
 
     // ロール解除
@@ -112,8 +110,6 @@ export const removeRole = async (
 
 /**
  * リアクションロールを設定する。
- *
- * @param interaction
  */
 export const addReactionRole = async (
   interaction: ChatInputCommandInteraction,
@@ -232,8 +228,6 @@ export const addReactionRole = async (
 
 /**
  * リアクションロール設定を削除する。
- *
- * @param interaction
  */
 export const removeReactionRole = async (
   interaction: ChatInputCommandInteraction,
@@ -301,8 +295,6 @@ export const removeReactionRole = async (
 
 /**
  * リアクションロール設定一覧を表示する。
- *
- * @param interaction
  */
 export const listReactionRole = async (
   interaction: ChatInputCommandInteraction,
@@ -323,7 +315,7 @@ export const listReactionRole = async (
 };
 
 const findReactionRole = async (
-  reaction: MessageReaction,
+  reaction: MessageReaction | PartialMessageReaction,
 ): Promise<ReactionRole | undefined> => {
   const reactionRoles = await loadReactionRoles();
   return reactionRoles.find((r) => {

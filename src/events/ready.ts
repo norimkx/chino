@@ -1,12 +1,12 @@
 import { DiscordEvent } from "@/types/chino";
-import { ActivityType, Client, Events } from "discord.js";
+import { ActivityType, Events } from "discord.js";
 
-export const event: DiscordEvent = {
+export const event: DiscordEvent<Events.ClientReady> = {
   name: Events.ClientReady,
   once: true,
-  execute: (client: Client) => {
-    console.log(`Logged in as ${client.user?.tag ?? "anonymous"}.`);
-    client.user?.setActivity("ティッピーをもふもふ中", {
+  execute: (client) => {
+    console.log(`Logged in as ${client.user.tag}.`);
+    client.user.setActivity("ティッピーをもふもふ中", {
       type: ActivityType.Custom,
     });
   },

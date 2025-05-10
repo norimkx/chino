@@ -5,7 +5,6 @@ import {
 } from "@/domain/service/reactionRoleService";
 import { SlashCommand } from "@/types/chino";
 import {
-  ChatInputCommandInteraction,
   InteractionContextType,
   PermissionFlagsBits,
   SlashCommandBuilder,
@@ -57,7 +56,7 @@ export const command: SlashCommand = {
       InteractionContextType.Guild,
       InteractionContextType.PrivateChannel,
     ),
-  execute: async (interaction: ChatInputCommandInteraction) => {
+  execute: async (interaction) => {
     if (interaction.options.getSubcommand() === "add") {
       await addReactionRole(interaction);
     } else if (interaction.options.getSubcommand() === "remove") {

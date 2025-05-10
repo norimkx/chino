@@ -1,10 +1,10 @@
 import { DiscordEvent } from "@/types/chino";
-import { Collection, Events, Interaction } from "discord.js";
+import { Collection, Events } from "discord.js";
 
-export const event: DiscordEvent = {
+export const event: DiscordEvent<Events.InteractionCreate> = {
   name: Events.InteractionCreate,
   once: false,
-  execute: async (interaction: Interaction) => {
+  execute: async (interaction) => {
     if (!interaction.isChatInputCommand()) return;
 
     // 呼び出されたコマンドを取得

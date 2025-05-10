@@ -1,9 +1,7 @@
 import {
   ChatInputCommandInteraction,
   ClientEvents,
-  SlashCommandBuilder,
-  SlashCommandOptionsOnlyBuilder,
-  SlashCommandSubcommandsOnlyBuilder,
+  SharedSlashCommand,
 } from "discord.js";
 
 export interface CommandModule {
@@ -12,20 +10,16 @@ export interface CommandModule {
 
 export interface SlashCommand {
   cooldown?: number;
-  data:
-    | SlashCommandBuilder
-    | SlashCommandOptionsOnlyBuilder
-    | SlashCommandSubcommandsOnlyBuilder;
+  data: SharedSlashCommand;
   execute: (interaction: ChatInputCommandInteraction) => Promise<void>;
 }
 
 export interface EventModule {
-  event: DiscordEvent;
+  event: DiscordEvent<keyof ClientEvents>;
 }
 
-export interface DiscordEvent {
-  name: keyof ClientEvents;
+export interface DiscordEvent<Event extends keyof ClientEvents> {
+  name: Event;
   once: boolean;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  execute: (...args: any[]) => void | Promise<void>;
+  execute: (...args: ClientEvents[Event]) => void | Promise<void>;
 }
