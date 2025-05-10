@@ -211,7 +211,7 @@ export const addReactionRole = async (
     });
 
     await interaction.reply({
-      content: "Added the reaction role.",
+      content: `Added the reaction role: <@&${role.id}>`,
       ephemeral: true,
     });
 
@@ -278,7 +278,7 @@ export const removeReactionRole = async (
     });
 
     await interaction.reply({
-      content: "Removed the reaction role.",
+      content: `Removed the reaction role: <@&${role.id}>`,
       ephemeral: true,
     });
 
