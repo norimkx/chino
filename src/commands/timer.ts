@@ -37,9 +37,14 @@ export const command: SlashCommand = {
 
     await setTimeout(duration);
     await message.edit(`${min.toFixed()}:${padSec} のタイマーが終了しました`);
-    const followUp = await message.reply({ content: "…時間です", tts: true });
-
-    await setTimeout(10000);
-    await followUp.delete();
+    if (interaction.channel && "send" in interaction.channel) {
+      const followUp = await interaction.channel.send({
+        content: "…時間です",
+        tts: true,
+      });
+      await setTimeout(10000);
+      await followUp.delete();
+      await message.delete();
+    }
   },
 };
