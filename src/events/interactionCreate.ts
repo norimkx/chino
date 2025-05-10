@@ -1,6 +1,7 @@
+import { DiscordEvent } from "@/types/chino";
 import { Collection, Events, Interaction } from "discord.js";
 
-export const event: Chino.Event = {
+export const event: DiscordEvent = {
   name: Events.InteractionCreate,
   once: false,
   execute: async (interaction: Interaction) => {

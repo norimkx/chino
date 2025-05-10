@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "start": "node dist/index.js",
-    "deploy": "node dist/deploy.js",
-    "build": "tsc && tsc-alias"
+    "build": "tsc && tsc-alias",
+    "dev": "npm run build && npm start",
+    "deploy": "npm run build && node dist/deploy.js"
   },
   "dependencies": {
     "@prisma/client": "^5.14.0",

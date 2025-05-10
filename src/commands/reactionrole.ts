@@ -3,6 +3,7 @@ import {
   listReactionRole,
   removeReactionRole,
 } from "@/domain/service/reactionRoleService";
+import { SlashCommand } from "@/types/chino";
 import {
   ChatInputCommandInteraction,
   InteractionContextType,
@@ -10,7 +11,7 @@ import {
   SlashCommandBuilder,
 } from "discord.js";
 
-export const command: Chino.SlashCommand = {
+export const command: SlashCommand = {
   data: new SlashCommandBuilder()
     .setName("reactionrole")
     .setDescription("Configure reaction roles")

@@ -1,6 +1,7 @@
+import { DiscordEvent } from "@/types/chino";
 import { ActivityType, Client, Events } from "discord.js";
 
-export const event: Chino.Event = {
+export const event: DiscordEvent = {
   name: Events.ClientReady,
   once: true,
   execute: (client: Client) => {

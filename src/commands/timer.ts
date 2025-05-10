@@ -1,7 +1,8 @@
+import { SlashCommand } from "@/types/chino";
 import { ChatInputCommandInteraction, SlashCommandBuilder } from "discord.js";
 import { setTimeout } from "node:timers/promises";
 
-export const command: Chino.SlashCommand = {
+export const command: SlashCommand = {
   data: new SlashCommandBuilder()
     .setName("timer")
     .setDescription("Set a timer")

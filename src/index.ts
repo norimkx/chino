@@ -1,3 +1,4 @@
+import { CommandModule, EventModule } from "@/types/chino";
 import { Client, Collection, GatewayIntentBits, Partials } from "discord.js";
 import dotenv from "dotenv";
 import fs from "node:fs";
@@ -26,7 +27,7 @@ const main = async (): Promise<void> => {
 
   for (const file of commandFiles) {
     const filePath = path.join(commandsPath, file);
-    const { command } = (await import(filePath)) as Chino.CommandModule;
+    const { command } = (await import(filePath)) as CommandModule;
     if ("data" in command && "execute" in command) {
       client.commands.set(command.data.name, command);
     } else {
@@ -44,7 +45,7 @@ const main = async (): Promise<void> => {
 
   for (const file of eventFiles) {
     const filePath = path.join(eventsPath, file);
-    const { event } = (await import(filePath)) as Chino.EventModule;
+    const { event } = (await import(filePath)) as EventModule;
     if (event.once) {
       client.once(event.name, (...args) => {
         void event.execute(...args);
