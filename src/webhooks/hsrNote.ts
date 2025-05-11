@@ -10,6 +10,7 @@ export const webhook: DiscordWebhook = {
       onTick: async () => {
         try {
           const hsrNote = await hsr.record.note();
+          console.log("Fetched HSR note.");
 
           // 依頼の残り時間の最小値を取得 (sec)
           const expeditionRemainingTime = hsrNote.expeditions.reduce(

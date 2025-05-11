@@ -10,6 +10,7 @@ export const webhook: DiscordWebhook = {
       onTick: async () => {
         try {
           const dailyNote = await genshin.record.dailyNote();
+          console.log("Fetched Genshin daily note.");
 
           // 探索派遣の残り時間の最小値を取得 (sec)
           const expeditionRemainedTime = dailyNote.expeditions.reduce(
