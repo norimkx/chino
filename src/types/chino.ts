@@ -2,6 +2,7 @@ import {
   ChatInputCommandInteraction,
   ClientEvents,
   SharedSlashCommand,
+  WebhookClient,
 } from "discord.js";
 
 export interface CommandModule {
@@ -22,4 +23,12 @@ export interface DiscordEvent<Event extends keyof ClientEvents> {
   name: Event;
   once: boolean;
   execute: (...args: ClientEvents[Event]) => void | Promise<void>;
+}
+
+export interface WebhookModule {
+  webhook: DiscordWebhook;
+}
+
+export interface DiscordWebhook {
+  execute: (webhookClient: WebhookClient) => void | Promise<void>;
 }

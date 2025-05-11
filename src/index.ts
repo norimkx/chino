@@ -1,5 +1,11 @@
-import { CommandModule, EventModule } from "@/types/chino";
-import { Client, Collection, GatewayIntentBits, Partials } from "discord.js";
+import { CommandModule, EventModule, WebhookModule } from "@/types/chino";
+import {
+  Client,
+  Collection,
+  GatewayIntentBits,
+  Partials,
+  WebhookClient,
+} from "discord.js";
 import dotenv from "dotenv";
 import fs from "node:fs";
 import path from "node:path";
@@ -58,6 +64,22 @@ const main = async (): Promise<void> => {
   }
 
   void client.login();
+
+  // ウェブフック
+  const webhookUrl = process.env.WEBHOOK_URL;
+  if (!webhookUrl) return;
+  const webhookClient = new WebhookClient({ url: webhookUrl });
+
+  const webhooksPath = path.join(__dirname, "webhooks");
+  const webhookFiles = fs
+    .readdirSync(webhooksPath)
+    .filter((file) => file.endsWith(".js"));
+
+  for (const file of webhookFiles) {
+    const filePath = path.join(webhooksPath, file);
+    const { webhook } = (await import(filePath)) as WebhookModule;
+    void webhook.execute(webhookClient);
+  }
 };
 
 void main();
