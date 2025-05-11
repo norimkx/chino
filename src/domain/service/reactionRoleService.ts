@@ -5,7 +5,6 @@ import {
 import { prisma } from "@/domain/prisma";
 import { ReactionRole } from "@prisma/client";
 import {
-  BaseGuildTextChannel,
   ChatInputCommandInteraction,
   ClientEvents,
   EmbedBuilder,
@@ -252,7 +251,7 @@ export const removeReactionRole = async (
     const channel = await interaction.client.channels.fetch(
       reactionRole.channelId,
     );
-    if (channel instanceof BaseGuildTextChannel) {
+    if (channel?.isTextBased()) {
       try {
         // リアクションロールが設定されているメッセージを取得
         const message = await channel.messages.fetch(reactionRole.messageId);
