@@ -14,7 +14,7 @@ export const webhook: DiscordWebhook = {
           const hsrClaim = await hsr.daily.claim();
 
           const genshinEmbed = new EmbedBuilder()
-            .setTitle("原神 ログインボーナス")
+            .setTitle("原神　ログインボーナス")
             .setDescription(genshinClaim.status)
             .addFields({ name: "日付", value: genshinClaim.info.today });
           if (genshinClaim.reward) {
@@ -34,7 +34,7 @@ export const webhook: DiscordWebhook = {
           }
 
           const hsrEmbed = new EmbedBuilder()
-            .setTitle("崩壊：スターレイル ログインボーナス")
+            .setTitle("スタレ　ログインボーナス")
             .setDescription(hsrClaim.status)
             .addFields({ name: "日付", value: hsrClaim.info.today });
           if (hsrClaim.reward) {
