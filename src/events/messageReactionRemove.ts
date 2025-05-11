@@ -1,4 +1,4 @@
-import { removeRole } from "@/domain/service/reactionRoleService";
+import { removeRole } from "@/domain/services/reactionRoleService";
 import { DiscordEvent } from "@/types/chino";
 import { Events } from "discord.js";
 

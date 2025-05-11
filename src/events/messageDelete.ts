@@ -1,4 +1,4 @@
-import { deleteXMessage } from "@/domain/service/xMessageService";
+import { deleteXMessage } from "@/domain/services/xMessageService";
 import { DiscordEvent } from "@/types/chino";
 import { Events } from "discord.js";
 

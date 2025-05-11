@@ -2,7 +2,7 @@ import {
   addReactionRole,
   listReactionRole,
   removeReactionRole,
-} from "@/domain/service/reactionRoleService";
+} from "@/domain/services/reactionRoleService";
 import { SlashCommand } from "@/types/chino";
 import {
   InteractionContextType,

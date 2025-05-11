@@ -1,5 +1,5 @@
-import { createGiftCodeUrl } from "@/domain/service/giftCodeService";
-import { convertXMessage } from "@/domain/service/xMessageService";
+import { createGiftCodeUrl } from "@/domain/services/giftCodeService";
+import { convertXMessage } from "@/domain/services/xMessageService";
 import { DiscordEvent } from "@/types/chino";
 import { Events } from "discord.js";
 

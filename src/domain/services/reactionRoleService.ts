@@ -1,7 +1,7 @@
 import {
   fetchReactionRoles,
   loadReactionRoles,
-} from "@/domain/model/reactionRoleModel";
+} from "@/domain/models/reactionRoleModel";
 import { prisma } from "@/domain/prisma";
 import { ReactionRole } from "@prisma/client";
 import {
