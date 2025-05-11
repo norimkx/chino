@@ -8,7 +8,7 @@ import { setTimeout } from "node:timers/promises";
 export const webhook: DiscordWebhook = {
   execute: (webhookClient) => {
     CronJob.from({
-      cronTime: "0 0 */1 * *", // 1 時間おきに実行
+      cronTime: "0 0 */1 * * *", // 1 時間おきに実行
       onTick: async () => {
         try {
           const dailyNote = await genshin.record.dailyNote();
