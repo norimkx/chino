@@ -60,7 +60,6 @@ export const webhook: DiscordWebhook = {
         }
       },
       start: true,
-      runOnInit: true,
     });
   },
 };
