@@ -10,48 +10,54 @@ export const webhook: DiscordWebhook = {
       timeZone: "Asia/Tokyo",
       onTick: async () => {
         try {
+          // IDailyClaim.reward は正しく取得できない場合があるため、報酬情報は daily.reward() で取得する
           const genshinClaim = await genshin.daily.claim();
-          const hsrClaim = await hsr.daily.claim();
+          const genshinReward = await genshin.daily.reward();
 
           const genshinEmbed = new EmbedBuilder()
             .setTitle("原神　ログインボーナス")
             .setDescription(genshinClaim.status)
-            .addFields({ name: "日付", value: genshinClaim.info.today });
-          if (genshinClaim.reward) {
-            genshinEmbed.setThumbnail(genshinClaim.reward.award.icon);
-            genshinEmbed.addFields(
+            .setThumbnail(genshinReward.award.icon)
+            .addFields(
+              {
+                name: "日付",
+                value: genshinClaim.info.today,
+              },
               {
                 name: "報酬",
-                value: genshinClaim.reward.award.name,
+                value: genshinReward.award.name,
                 inline: true,
               },
               {
                 name: "個数",
-                value: genshinClaim.reward.award.cnt.toFixed(),
+                value: genshinReward.award.cnt.toFixed(),
                 inline: true,
               },
             );
-          }
+
+          const hsrClaim = await hsr.daily.claim();
+          const hsrReward = await hsr.daily.reward();
 
           const hsrEmbed = new EmbedBuilder()
             .setTitle("スタレ　ログインボーナス")
             .setDescription(hsrClaim.status)
-            .addFields({ name: "日付", value: hsrClaim.info.today });
-          if (hsrClaim.reward) {
-            hsrEmbed.setThumbnail(hsrClaim.reward.award.icon);
-            hsrEmbed.addFields(
+            .setThumbnail(hsrReward.award.icon)
+            .addFields(
+              {
+                name: "日付",
+                value: hsrClaim.info.today,
+              },
               {
                 name: "報酬",
-                value: hsrClaim.reward.award.name,
+                value: hsrReward.award.name,
                 inline: true,
               },
               {
                 name: "個数",
-                value: hsrClaim.reward.award.cnt.toFixed(),
+                value: hsrReward.award.cnt.toFixed(),
                 inline: true,
               },
             );
-          }
 
           await webhookClient.send({ embeds: [genshinEmbed, hsrEmbed] });
         } catch (error) {
