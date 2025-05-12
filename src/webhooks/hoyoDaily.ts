@@ -6,13 +6,17 @@ import { EmbedBuilder } from "discord.js";
 export const webhook: DiscordWebhook = {
   execute: (webhookClient) => {
     CronJob.from({
-      cronTime: "0 0 1 * * *", // 毎日 1:00 に実行
+      cronTime: "0 0 1 * * *", // 毎日 1:00 (JST) に実行
       timeZone: "Asia/Tokyo",
       onTick: async () => {
         try {
-          // IDailyClaim.reward は正しく取得できない場合があるため、報酬情報は daily.reward() で取得する
           const genshinClaim = await genshin.daily.claim();
-          const genshinReward = await genshin.daily.reward();
+          const hsrClaim = await hsr.daily.claim();
+
+          // IDailyClaim.reward は正しく取得できない場合があるため、報酬情報は daily.reward() で取得する
+          const day = getJSTDay(new Date());
+          const genshinReward = await genshin.daily.reward(day);
+          const hsrReward = await hsr.daily.reward(day);
 
           const genshinEmbed = new EmbedBuilder()
             .setTitle("原神　ログインボーナス")
@@ -34,9 +38,6 @@ export const webhook: DiscordWebhook = {
                 inline: true,
               },
             );
-
-          const hsrClaim = await hsr.daily.claim();
-          const hsrReward = await hsr.daily.reward();
 
           const hsrEmbed = new EmbedBuilder()
             .setTitle("スタレ　ログインボーナス")
@@ -68,4 +69,13 @@ export const webhook: DiscordWebhook = {
       start: true,
     });
   },
+};
+
+const formatter = new Intl.DateTimeFormat("en-US", {
+  timeZone: "Asia/Tokyo",
+  day: "2-digit",
+});
+
+const getJSTDay = (date: Date): number => {
+  return Number(formatter.format(date));
 };
