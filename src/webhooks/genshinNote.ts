@@ -29,6 +29,8 @@ export const webhook: DiscordWebhook = {
   },
 };
 
+let expeditionNotified = false;
+
 const notifyExpedition = async (
   webhookClient: WebhookClient,
   dailyNote: IGenshinDailyNote,
@@ -39,8 +41,12 @@ const notifyExpedition = async (
     return Math.min(min, time);
   }, Infinity);
 
+  // 完了済みで通知を送信済みの場合、何もしない
+  if (remainedTime === 0 && expeditionNotified) return;
+
   // 残り時間が 1 時間未満の場合、完了を待って通知を送信
   if (remainedTime < 1 * 60 * 60) {
+    expeditionNotified = true;
     await setTimeout(remainedTime * 1000);
     await webhookClient.send("【原神】探索派遣が完了しました");
     return;
@@ -52,8 +58,8 @@ const notifyExpedition = async (
     await webhookClient.send(
       `【原神】探索派遣が <t:${timestamp.toFixed()}:t> に完了します`,
     );
-    return;
   }
+  expeditionNotified = false;
 };
 
 const notifyTransformer = async (
