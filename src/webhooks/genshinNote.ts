@@ -68,10 +68,9 @@ const notifyTransformer = async (
 ): Promise<void> => {
   const recoveryTime = dailyNote.transformer.recovery_time;
 
-  if (recoveryTime.Day > 0 || recoveryTime.Hour > 1) return;
-
-  // TODO: 確認したら消す
-  console.log("transformer.recovery_time", recoveryTime);
+  if (recoveryTime.Day > 0 || recoveryTime.Hour > 1 || recoveryTime.reached) {
+    return;
+  }
 
   if (recoveryTime.Hour === 0) {
     const delay = recoveryTime.Minute * 60 + recoveryTime.Second;
@@ -81,13 +80,8 @@ const notifyTransformer = async (
   }
 
   if (recoveryTime.Hour === 1) {
-    const timestamp =
-      Date.now() / 1000 +
-      recoveryTime.Hour * 60 * 60 +
-      recoveryTime.Minute * 60 +
-      recoveryTime.Second;
     await webhookClient.send(
-      `【原神】参量物質変化器が <t:${timestamp.toFixed()}:t> に使用可能になります`,
+      `【原神】参量物質変化器が約１時間後に使用可能になります`,
     );
     return;
   }
