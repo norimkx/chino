@@ -3,7 +3,7 @@ import { prisma } from "@/domain/prisma";
 import { ClientEvents, Events } from "discord.js";
 
 /**
- * ギフトコード交換用 URL を生成して送信する。
+ * ギフトコード交換用URLを生成して送信する。
  */
 export const createGiftCodeUrl = async (
   ...args: ClientEvents[Events.MessageCreate]
@@ -17,7 +17,7 @@ export const createGiftCodeUrl = async (
   // 英数字以外が含まれていたら終了
   if (/[^A-Za-z0-9\s]/.test(message.content)) return;
 
-  // ギフトコードは 4 文字以上
+  // ギフトコードは4文字以上
   const regexp = /\b[A-Za-z0-9]{4,}\b/g;
   const rawCodes = message.content.match(regexp);
   if (rawCodes == null) return;
@@ -44,8 +44,8 @@ export const createGiftCodeUrl = async (
     return;
   }
 
-  // 新規コードを URL に変換、既出コードはそのまま出力
-  // URL は "<>" で囲んで埋め込みを抑制する
+  // 新規コードをURLに変換、既出コードはそのまま出力
+  // URLは "<>" で囲んで埋め込みを抑制する
   const urls = newCodes.map((code) => `<${channel.baseUrl}${code}>`);
   let text = urls.join("\n");
   if (existingCodes.length > 0) {
@@ -53,7 +53,7 @@ export const createGiftCodeUrl = async (
   }
 
   try {
-    // URL 等を送信
+    // URL等を送信
     await message.channel.send(text);
 
     if (newCodes.length === 0) return;

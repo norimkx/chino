@@ -17,7 +17,7 @@ import {
 
 /**
  * リアクションに反応してロールを付与する。
- * リアクションロールが secret の場合、ロールを付与または解除する。
+ * リアクションロールがsecretの場合、ロールを付与または解除する。
  */
 export const addRole = async (
   ...args: ClientEvents[Events.MessageReactionAdd]

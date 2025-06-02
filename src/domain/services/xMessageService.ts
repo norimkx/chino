@@ -2,7 +2,7 @@ import { prisma } from "@/domain/prisma";
 import { ClientEvents, Events, MessageFlags } from "discord.js";
 
 /**
- * X（旧 Twitter）のリンクが含まれるメッセージに反応して、FxTwitter のリンクを送信する。
+ * X（旧Twitter）のリンクが含まれるメッセージに反応して、FxTwitterのリンクを送信する。
  */
 export const convertXMessage = async (
   ...args: ClientEvents[Events.MessageCreate]
@@ -17,17 +17,17 @@ export const convertXMessage = async (
     urls.push(`${match[1]}fxtwitter${match[3]}`);
   }
 
-  // X の URL が含まれていなければ終了
+  // XのURLが含まれていなければ終了
   if (urls.length === 0) return;
 
   try {
     // 元メッセージの埋め込みを抑制
     await message.edit({ flags: MessageFlags.SuppressEmbeds });
 
-    // URL を 5 個ずつに分割
+    // URLを5個ずつに分割
     const splitUrls = splitArray(urls);
 
-    // 変換した URL を送信
+    // 変換したURLを送信
     const data: { sourceId: string; targetId: string }[] = [];
     for (const u of splitUrls) {
       const target = await message.channel.send(u.join("\n"));
@@ -42,7 +42,7 @@ export const convertXMessage = async (
 };
 
 /**
- * FxTwitter に変換後のメッセージを削除する。
+ * FxTwitterに変換後のメッセージを削除する。
  */
 export const deleteXMessage = async (
   ...args: ClientEvents[Events.MessageDelete]

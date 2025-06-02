@@ -8,7 +8,7 @@ import { setTimeout } from "node:timers/promises";
 export const webhook: DiscordWebhook = {
   execute: (webhookClient) => {
     CronJob.from({
-      cronTime: "0 0 */1 * * *", // 1 時間おきに実行
+      cronTime: "0 0 */1 * * *", // 1時間おきに実行
       onTick: async () => {
         try {
           const hsrNote = await hsr.record.note();
@@ -41,7 +41,7 @@ const notifyExpedition = async (
   // 完了済みで通知を送信済みの場合、何もしない
   if (remainingTime === 0 && expeditionNotified) return;
 
-  // 残り時間が 1 時間未満の場合、完了を待って通知を送信
+  // 残り時間が1時間未満の場合、完了を待って通知を送信
   if (remainingTime < 1 * 60 * 60) {
     expeditionNotified = true;
     await setTimeout(remainingTime * 1000);
@@ -49,7 +49,7 @@ const notifyExpedition = async (
     return;
   }
 
-  // 残り時間が 2 時間未満の場合、完了時刻を通知
+  // 残り時間が2時間未満の場合、完了時刻を通知
   if (remainingTime < 2 * 60 * 60) {
     const timestamp = Date.now() / 1000 + remainingTime;
     await webhookClient.send(

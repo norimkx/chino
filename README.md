@@ -1,4 +1,4 @@
-# Discord Bot 「チノ」
+# Discord Bot「チノ」
 
 ## 概要
 

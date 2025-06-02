@@ -29,10 +29,10 @@ export const command: SlashCommand = {
     const endTimestamp = Math.round((Date.now() + duration) / 1000); // sec
 
     await interaction.reply(
-      `${min.toFixed()}:${padSec} のタイマーをセットしました。<t:${endTimestamp.toFixed()}:R>に終了`,
+      `${min.toFixed()}:${padSec} のタイマーをセットしました。<t:${endTimestamp.toFixed()}:R> に終了`,
     );
 
-    // 最初のレスポンスから 15 分経過するとインタラクショントークンが失効するため、メッセージをフェッチしておく
+    // 最初のレスポンスから15分経過するとインタラクショントークンが失効するため、メッセージをフェッチしておく
     const message = await interaction.fetchReply();
 
     await setTimeout(duration);
@@ -42,8 +42,9 @@ export const command: SlashCommand = {
         content: "…時間です",
         tts: true,
       });
-      await setTimeout(10000);
+      await setTimeout(10 * 1000); // 10 seconds
       await followUp.delete();
+      await setTimeout(50 * 1000); // 50 seconds
       await message.delete();
     }
   },
