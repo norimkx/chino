@@ -3,6 +3,7 @@ import {
   loadReactionRoles,
 } from "@/domain/models/reactionRoleModel";
 import { prisma } from "@/domain/prisma";
+import { getLogger } from "@/lib/context";
 import { ReactionRole } from "@prisma/client";
 import {
   ChatInputCommandInteraction,
@@ -22,6 +23,8 @@ import {
 export const addRole = async (
   ...args: ClientEvents[Events.MessageReactionAdd]
 ): Promise<void> => {
+  const logger = getLogger();
+
   const reaction = args[0];
   const user = args[1];
 
@@ -30,40 +33,50 @@ export const addRole = async (
   if (reaction.partial) {
     try {
       await reaction.fetch();
-    } catch (error) {
-      console.error("Something went wrong when fetching the reaction:", error);
+    } catch (err) {
+      logger.error({ err }, "Something went wrong when fetching the reaction.");
       return;
     }
   }
 
   // 対応するリアクションロール設定を取得
   const reactionRole = await findReactionRole(reaction);
-  if (reactionRole == null) return;
+  if (reactionRole == null) {
+    logger.debug(
+      { messageId: reaction.message.id, reaction: reaction.emoji.toString() },
+      "Reaction role not found.",
+    );
+    return;
+  }
 
   const { roleId, secret } = reactionRole;
 
   try {
     const guild = reaction.message.guild;
     const member = await guild?.members.fetch(user.id);
-    if (member == null) return;
+    if (member == null) {
+      logger.debug({ user }, "Member not found in guild.");
+      return;
+    }
 
     // ロールを付与または解除する
     if (secret && member.roles.cache.has(roleId)) {
       // secretで既にロールを持っている場合、ロールを解除する
       await member.roles.remove(roleId);
-      console.log(`Removed role from ${member.displayName}.`);
+      logger.info({ member, roleId }, "Removed role.");
     } else {
       // それ以外ならロールを付与する
       await member.roles.add(roleId);
-      console.log(`Added role to ${member.displayName}.`);
+      logger.info({ member, roleId }, "Added role.");
     }
 
     // secretの場合、リアクションを削除する
     if (secret) {
       await reaction.users.remove(user.id);
+      logger.info({ member }, "Removed reaction for secret role.");
     }
-  } catch (error) {
-    console.error(error);
+  } catch (err) {
+    logger.error({ err }, "Error occurred while adding/removing role.");
   }
 };
 
@@ -73,6 +86,8 @@ export const addRole = async (
 export const removeRole = async (
   ...args: ClientEvents[Events.MessageReactionAdd]
 ): Promise<void> => {
+  const logger = getLogger();
+
   const reaction = args[0];
   const user = args[1];
 
@@ -81,30 +96,42 @@ export const removeRole = async (
   if (reaction.partial) {
     try {
       await reaction.fetch();
-    } catch (error) {
-      console.error("Something went wrong when fetching the reaction:", error);
+    } catch (err) {
+      logger.error({ err }, "Something went wrong when fetching the reaction.");
       return;
     }
   }
 
   // 対応するリアクションロール設定を取得
   const reactionRole = await findReactionRole(reaction);
-  if (reactionRole == null) return;
+  if (reactionRole == null) {
+    logger.debug(
+      { messageId: reaction.message.id, reaction: reaction.emoji.toString() },
+      "Reaction role not found.",
+    );
+    return;
+  }
 
   const { roleId, secret } = reactionRole;
 
-  if (secret) return;
+  if (secret) {
+    logger.debug("Secret reaction role, skipping role removal.");
+    return;
+  }
 
   try {
     const guild = reaction.message.guild;
     const member = await guild?.members.fetch(user.id);
-    if (member == null) return;
+    if (member == null) {
+      logger.debug({ user }, "Member not found in guild.");
+      return;
+    }
 
     // ロール解除
     await member.roles.remove(roleId);
-    console.log(`Removed role from ${member.displayName}.`);
-  } catch (error) {
-    console.error(error);
+    logger.info({ member, roleId }, "Removed role.");
+  } catch (err) {
+    logger.error({ err }, "Error occurred while removing role.");
   }
 };
 
@@ -114,10 +141,17 @@ export const removeRole = async (
 export const addReactionRole = async (
   interaction: ChatInputCommandInteraction,
 ): Promise<void> => {
+  const logger = getLogger();
+
   const messageId = interaction.options.getString("message_id", true);
   const emoji = interaction.options.getString("emoji", true);
   const role = interaction.options.getRole("role", true);
   const secret = interaction.options.getBoolean("secret") ?? false;
+
+  logger.info(
+    { messageId, emoji, roleId: role.id, secret },
+    "Requested to add a reaction role.",
+  );
 
   // リアクションロール設定を取得
   const reactionRoles = await loadReactionRoles();
@@ -126,6 +160,7 @@ export const addReactionRole = async (
   {
     const reactionRole = reactionRoles.find((r) => r.roleId === role.id);
     if (reactionRole != null) {
+      logger.info("Reaction role already exists, aborting addition.");
       await interaction.reply({
         content: "The reaction role already exists.",
         flags: MessageFlags.Ephemeral,
@@ -140,6 +175,7 @@ export const addReactionRole = async (
       (r) => r.messageId === messageId && r.emoji === escapeEmoji(emoji),
     );
     if (reactionRole != null) {
+      logger.info("Duplicate emoji in the message, aborting addition.");
       await interaction.reply({
         content: "Duplicate emoji in the message.",
         flags: MessageFlags.Ephemeral,
@@ -155,6 +191,7 @@ export const addReactionRole = async (
       (e) => e.toString() === emoji,
     );
     if (customEmoji == null) {
+      logger.info("Custom emoji not found, aborting addition.");
       await interaction.reply({
         content: "This emoji is not available.",
         flags: MessageFlags.Ephemeral,
@@ -164,6 +201,7 @@ export const addReactionRole = async (
   } else {
     // 絵文字数チェック
     if (emojiLength(emoji) !== 1) {
+      logger.info("Multiple emojis detected, aborting addition.");
       await interaction.reply({
         content: "Please enter only one emoji.",
         flags: MessageFlags.Ephemeral,
@@ -177,10 +215,10 @@ export const addReactionRole = async (
   try {
     message = await interaction.channel?.messages.fetch(messageId);
     if (message == null) {
-      throw new Error("Failed to fetch the message.");
+      throw new Error("Message not found.");
     }
-  } catch (error) {
-    console.error(error);
+  } catch (err) {
+    logger.error({ err }, "Failed to fetch the message for reaction role.");
     await interaction.reply({
       content: "Failed to fetch the message.",
       flags: MessageFlags.Ephemeral,
@@ -197,8 +235,9 @@ export const addReactionRole = async (
 
     // リアクション付与
     await message.react(emoji);
+    logger.info("Added reaction to the message.");
 
-    // 永続化
+    // リアクションロール設定をDBに保存
     await prisma.reactionRole.create({
       data: {
         roleId: role.id,
@@ -209,6 +248,7 @@ export const addReactionRole = async (
         secret,
       },
     });
+    logger.info("Saved reaction role to the database.");
 
     await interaction.reply({
       content: `Added the reaction role: <@&${role.id}>`,
@@ -217,8 +257,10 @@ export const addReactionRole = async (
 
     // リアクションロールオブジェクトを更新
     await fetchReactionRoles();
-  } catch (error) {
-    console.error(error);
+
+    logger.info("Successfully added the reaction role.");
+  } catch (err) {
+    logger.error({ err }, "Failed to add the reaction role.");
     await interaction.reply({
       content: "Failed to add the reaction role.",
       flags: MessageFlags.Ephemeral,
@@ -232,7 +274,11 @@ export const addReactionRole = async (
 export const removeReactionRole = async (
   interaction: ChatInputCommandInteraction,
 ): Promise<void> => {
+  const logger = getLogger();
+
   const role = interaction.options.getRole("role", true);
+
+  logger.info({ roleId: role.id }, "Requested to remove a reaction role.");
 
   // リアクションロール設定を取得
   const reactionRoles = await loadReactionRoles();
@@ -240,6 +286,7 @@ export const removeReactionRole = async (
 
   // 指定のリアクションロール設定が見つからなければ終了
   if (reactionRole == null) {
+    logger.info("Reaction role not found, aborting removal.");
     await interaction.reply({
       content: "The reaction role does not exist.",
       flags: MessageFlags.Ephemeral,
@@ -262,10 +309,14 @@ export const removeReactionRole = async (
           (reaction) => reaction.emoji.toString() === emoji,
         );
         await reaction?.remove();
-      } catch (error) {
-        console.error(
-          "Failed to fetch the message while removing the reaction role.",
-          error,
+        logger.info(
+          { messageId: message.id, reaction: emoji },
+          "Removed reaction from the message.",
+        );
+      } catch (err) {
+        logger.error(
+          { err },
+          "Failed to fetch the message or remove the reaction.",
         );
       }
     }
@@ -276,6 +327,7 @@ export const removeReactionRole = async (
         roleId: reactionRole.roleId,
       },
     });
+    logger.info("Deleted reaction role from the database.");
 
     await interaction.reply({
       content: `Removed the reaction role: <@&${role.id}>`,
@@ -284,8 +336,10 @@ export const removeReactionRole = async (
 
     // リアクションロールオブジェクトを更新
     await fetchReactionRoles();
-  } catch (error) {
-    console.error(error);
+
+    logger.info("Successfully removed the reaction role.");
+  } catch (err) {
+    logger.error({ err }, "Failed to remove the reaction role.");
     await interaction.reply({
       content: "An unexpected error occurred.",
       flags: MessageFlags.Ephemeral,
@@ -299,6 +353,10 @@ export const removeReactionRole = async (
 export const listReactionRole = async (
   interaction: ChatInputCommandInteraction,
 ): Promise<void> => {
+  const logger = getLogger();
+
+  logger.info("Requested to list reaction roles.");
+
   const reactionRoles = await fetchReactionRoles();
   const descriptions = reactionRoles
     .filter((reactionRole) => reactionRole.guildId === interaction.guildId)
@@ -312,6 +370,8 @@ export const listReactionRole = async (
     .setTitle("Reaction Roles")
     .setDescription(description);
   await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
+
+  logger.info("Successfully listed reaction roles.");
 };
 
 const findReactionRole = async (

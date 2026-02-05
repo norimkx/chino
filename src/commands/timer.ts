@@ -1,3 +1,4 @@
+import { getLogger } from "@/lib/context";
 import { SlashCommand } from "@/types/chino";
 import { SlashCommandBuilder } from "discord.js";
 import { setTimeout } from "node:timers/promises";
@@ -22,8 +23,11 @@ export const command: SlashCommand = {
         .setMinValue(0),
     ),
   execute: async (interaction) => {
+    const logger = getLogger();
+
     const min = interaction.options.getInteger("min", true);
     const sec = interaction.options.getInteger("sec") ?? 0;
+
     const padSec = sec.toFixed().padStart(2, "0");
     const duration = (min * 60 + sec) * 1000; // millisec
     const endTimestamp = Math.round((Date.now() + duration) / 1000); // sec
@@ -31,21 +35,40 @@ export const command: SlashCommand = {
     await interaction.reply(
       `${min.toFixed()}:${padSec} のタイマーをセットしました。<t:${endTimestamp.toFixed()}:R> に終了`,
     );
+    logger.info(
+      { user: interaction.user.tag, timer: `${min.toFixed()}:${padSec}` },
+      "Timer set.",
+    );
 
     // 最初のレスポンスから15分経過するとインタラクショントークンが失効するため、メッセージをフェッチしておく
     const message = await interaction.fetchReply();
 
     await setTimeout(duration);
+
     await message.edit(`${min.toFixed()}:${padSec} のタイマーが終了しました`);
+    logger.info(
+      { user: interaction.user.tag, timer: `${min.toFixed()}:${padSec}` },
+      "Timer ended.",
+    );
+
     if (interaction.channel && "send" in interaction.channel) {
       const followUp = await interaction.channel.send({
         content: "…時間です",
         tts: true,
       });
+      logger.debug(
+        { user: interaction.user.tag },
+        "Timer follow-up message sent.",
+      );
       await setTimeout(10 * 1000); // 10 seconds
       await followUp.delete();
+      logger.debug(
+        { user: interaction.user.tag },
+        "Timer follow-up message deleted.",
+      );
       await setTimeout(50 * 1000); // 50 seconds
       await message.delete();
+      logger.debug({ user: interaction.user.tag }, "Timer message deleted.");
     }
   },
 };

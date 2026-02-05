@@ -1,4 +1,6 @@
 import { genshin, hsr } from "@/domain/hoyolab";
+import { getLogger } from "@/lib/context";
+import { wrapCronJob } from "@/lib/contextHelper";
 import { DiscordWebhook } from "@/types/chino";
 import { CronJob } from "cron";
 import { EmbedBuilder } from "discord.js";
@@ -8,15 +10,22 @@ export const webhook: DiscordWebhook = {
     CronJob.from({
       cronTime: "0 0 1 * * *", // 毎日 1:00 (JST) に実行
       timeZone: "Asia/Tokyo",
-      onTick: async () => {
+      onTick: wrapCronJob("HoyoDaily", async () => {
         try {
+          const logger = getLogger();
+
+          logger.info("Claiming daily login bonuses for Genshin and HSR.");
           const genshinClaim = await genshin.daily.claim();
+          logger.info({ genshinClaim }, "Genshin daily login bonus claimed.");
           const hsrClaim = await hsr.daily.claim();
+          logger.info({ hsrClaim }, "HSR daily login bonus claimed.");
 
           // IDailyClaim.reward は正しく取得できない場合があるため、報酬情報は daily.reward() で取得する
           const day = getJSTDay(new Date());
           const genshinReward = await genshin.daily.reward(day);
+          logger.info({ genshinReward }, "Fetched Genshin daily reward info.");
           const hsrReward = await hsr.daily.reward(day);
+          logger.info({ hsrReward }, "Fetched HSR daily reward info.");
 
           const genshinEmbed = new EmbedBuilder()
             .setTitle("原神　ログインボーナス")
@@ -61,11 +70,12 @@ export const webhook: DiscordWebhook = {
             );
 
           await webhookClient.send({ embeds: [genshinEmbed, hsrEmbed] });
-        } catch (error) {
-          console.error(error);
+          logger.info("Daily login bonuses claimed and reported successfully.");
+        } catch (err) {
           await webhookClient.send("ログインボーナスの取得に失敗しました");
+          throw err;
         }
-      },
+      }),
       start: true,
     });
   },

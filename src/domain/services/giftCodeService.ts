@@ -1,5 +1,6 @@
 import { loadGiftCodeChannels } from "@/domain/models/giftCodeChannelModel";
 import { prisma } from "@/domain/prisma";
+import { getLogger } from "@/lib/context";
 import { ClientEvents, Events } from "discord.js";
 
 /**
@@ -8,19 +9,39 @@ import { ClientEvents, Events } from "discord.js";
 export const createGiftCodeUrl = async (
   ...args: ClientEvents[Events.MessageCreate]
 ): Promise<void> => {
+  const logger = getLogger();
+
   const message = args[0];
 
   const giftCodeChannels = await loadGiftCodeChannels();
   const channel = giftCodeChannels.find((c) => c.id === message.channelId);
-  if (channel == null) return;
+  if (channel == null) {
+    logger.debug(
+      { channelId: message.channelId },
+      "Channel is not registered for gift code processing, skipping.",
+    );
+    return;
+  }
 
   // 英数字以外が含まれていたら終了
-  if (/[^A-Za-z0-9\s]/.test(message.content)) return;
+  if (/[^A-Za-z0-9\s]/.test(message.content)) {
+    logger.debug(
+      { message: message.content },
+      "Message contains non-alphanumeric characters, skipping gift code processing.",
+    );
+    return;
+  }
 
   // ギフトコードは4文字以上
   const regexp = /\b[A-Za-z0-9]{4,}\b/g;
   const rawCodes = message.content.match(regexp);
-  if (rawCodes == null) return;
+  if (rawCodes == null) {
+    logger.debug(
+      { message: message.content },
+      "Gift codes not found in the message, skipping.",
+    );
+    return;
+  }
 
   const codes = [...new Set(rawCodes)];
   const newCodes: string[] = [];
@@ -32,6 +53,10 @@ export const createGiftCodeUrl = async (
       where: { channelId: channel.id },
       select: { code: true },
     });
+    logger.info(
+      { channelId: channel.id, count: giftCodes.length },
+      "Fetched existing gift codes from the database.",
+    );
     for (const code of codes) {
       if (giftCodes.some((c) => c.code === code)) {
         existingCodes.push(code);
@@ -39,8 +64,12 @@ export const createGiftCodeUrl = async (
         newCodes.push(code);
       }
     }
-  } catch (error) {
-    console.error(error);
+    logger.info(
+      { newCodes, existingCodes },
+      "Classified gift codes into new and existing.",
+    );
+  } catch (err) {
+    logger.error({ err }, "Failed to fetch existing gift codes.");
     return;
   }
 
@@ -55,16 +84,22 @@ export const createGiftCodeUrl = async (
   try {
     // URL等を送信
     await message.channel.send(text);
+    logger.info("Sent gift code URLs to the channel.");
 
-    if (newCodes.length === 0) return;
-
-    // 永続化
-    const data: { code: string; channelId: string }[] = [];
-    for (const code of newCodes) {
-      data.push({ code, channelId: channel.id });
+    if (newCodes.length === 0) {
+      logger.info("No new gift codes to save. Exiting.");
+      return;
     }
-    await prisma.giftCode.createMany({ data });
-  } catch (error) {
-    console.error(error);
+
+    // 新規コードをDBに保存
+    logger.info({ codes }, "Saving new gift codes to the database.");
+    const data = codes.map((code) => ({
+      code,
+      channelId: channel.id,
+    }));
+    const { count } = await prisma.giftCode.createMany({ data });
+    logger.info({ count }, "Saved new gift codes to the database.");
+  } catch (err) {
+    logger.error({ err }, "Failed to send gift code URLs or save new codes.");
   }
 };

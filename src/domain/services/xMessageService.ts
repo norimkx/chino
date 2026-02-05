@@ -1,4 +1,5 @@
 import { prisma } from "@/domain/prisma";
+import { getLogger } from "@/lib/context";
 import { ClientEvents, Events, MessageFlags } from "discord.js";
 
 /**
@@ -7,6 +8,8 @@ import { ClientEvents, Events, MessageFlags } from "discord.js";
 export const convertXMessage = async (
   ...args: ClientEvents[Events.MessageCreate]
 ): Promise<void> => {
+  const logger = getLogger();
+
   const message = args[0];
 
   // 「twitter.com」「x.com」を「fxtwitter.com」に変換し、クエリパラメータを削除
@@ -18,7 +21,10 @@ export const convertXMessage = async (
   }
 
   // XのURLが含まれていなければ終了
-  if (urls.length === 0) return;
+  if (urls.length === 0) {
+    logger.debug("X URL not found in the message.");
+    return;
+  }
 
   try {
     // 元メッセージの埋め込みを抑制
@@ -34,10 +40,13 @@ export const convertXMessage = async (
       data.push({ sourceId: message.id, targetId: target.id });
     }
 
-    // 永続化
+    // 元メッセージと変換後メッセージの対応をDBに保存
     await prisma.xMessage.createMany({ data });
-  } catch (error) {
-    console.error(error);
+
+    logger.info({ data }, "X message converted successfully.");
+  } catch (err) {
+    logger.error({ err }, "Failed to convert X message.");
+    throw err;
   }
 };
 
@@ -47,18 +56,31 @@ export const convertXMessage = async (
 export const deleteXMessage = async (
   ...args: ClientEvents[Events.MessageDelete]
 ): Promise<void> => {
+  const logger = getLogger();
   const message = args[0];
   try {
     const xMessages = await prisma.xMessage.findMany({
       where: { sourceId: message.id },
     });
+    if (xMessages.length === 0) {
+      logger.debug({ messageId: message.id }, "X converted message not found.");
+      return;
+    }
     for (const xMessage of xMessages) {
       const target = await message.channel.messages.fetch(xMessage.targetId);
       await target.delete();
+      logger.info(
+        { messageId: xMessage.targetId },
+        "Deleted converted X message.",
+      );
     }
-    await prisma.xMessage.deleteMany({ where: { sourceId: message.id } });
-  } catch (error) {
-    console.error(error);
+    const { count } = await prisma.xMessage.deleteMany({
+      where: { sourceId: message.id },
+    });
+    logger.info({ count }, "Deleted X message records from database.");
+  } catch (err) {
+    logger.error({ err }, "Failed to delete converted X message.");
+    throw err;
   }
 };
 

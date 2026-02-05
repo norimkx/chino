@@ -1,3 +1,4 @@
+import { logger } from "@/lib/logger";
 import { CommandModule } from "@/types/chino";
 import {
   REST,
@@ -35,8 +36,8 @@ const main = async (isGlobal = false): Promise<void> => {
     if ("data" in command && "execute" in command) {
       commands.push(command.data.toJSON());
     } else {
-      console.log(
-        `[WARNING] The command at ${filePath} is missing a required "data" or "execute" property.`,
+      logger.warn(
+        `The command at ${filePath} is missing a required "data" or "execute" property.`,
       );
     }
   }
@@ -45,8 +46,10 @@ const main = async (isGlobal = false): Promise<void> => {
 
   // コマンドをデプロイ
   try {
-    console.log(`Deploy commands ${isGlobal ? "globally" : "to the guild"}.`);
-    console.log(
+    logger.info(
+      `Deploying commands ${isGlobal ? "globally" : "to the guild"}.`,
+    );
+    logger.info(
       `Started refreshing ${commands.length.toFixed()} application (/) commands.`,
     );
     const data = await rest.put(
@@ -55,11 +58,11 @@ const main = async (isGlobal = false): Promise<void> => {
         : Routes.applicationGuildCommands(clientId, guildId),
       { body: commands },
     );
-    console.log(
+    logger.info(
       `Successfully reloaded ${(data as unknown[]).length.toFixed()} application (/) commands.`,
     );
-  } catch (error) {
-    console.error(error);
+  } catch (err) {
+    logger.error({ err }, "Failed to deploy commands.");
   }
 };
 
