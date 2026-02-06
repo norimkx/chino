@@ -1,5 +1,5 @@
-import { prisma } from "@/domain/prisma";
 import { getLogger } from "@/lib/context";
+import { prisma } from "@/lib/prisma";
 import { ClientEvents, Events, MessageFlags } from "discord.js";
 
 /**

@@ -2,8 +2,8 @@ import {
   fetchReactionRoles,
   loadReactionRoles,
 } from "@/domain/models/reactionRoleModel";
-import { prisma } from "@/domain/prisma";
 import { getLogger } from "@/lib/context";
+import { prisma } from "@/lib/prisma";
 import { ReactionRole } from "@prisma/client";
 import {
   ChatInputCommandInteraction,

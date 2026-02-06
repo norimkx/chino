@@ -1,6 +1,6 @@
-import { genshin } from "@/domain/hoyolab";
 import { getLogger } from "@/lib/context";
 import { wrapCronJob } from "@/lib/contextHelper";
+import { genshin } from "@/lib/hoyolab";
 import { DiscordWebhook } from "@/types/chino";
 import { CronJob } from "cron";
 import { WebhookClient } from "discord.js";

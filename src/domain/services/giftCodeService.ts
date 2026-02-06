@@ -1,6 +1,6 @@
 import { loadGiftCodeChannels } from "@/domain/models/giftCodeChannelModel";
-import { prisma } from "@/domain/prisma";
 import { getLogger } from "@/lib/context";
+import { prisma } from "@/lib/prisma";
 import { ClientEvents, Events } from "discord.js";
 
 /**
