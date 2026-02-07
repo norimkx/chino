@@ -258,7 +258,7 @@ export const addReactionRole = async (
     // リアクションロールオブジェクトを更新
     await fetchReactionRoles();
 
-    logger.info("Successfully added the reaction role.");
+    logger.info("Added the reaction role successfully.");
   } catch (err) {
     logger.error({ err }, "Failed to add the reaction role.");
     await interaction.reply({
@@ -337,7 +337,7 @@ export const removeReactionRole = async (
     // リアクションロールオブジェクトを更新
     await fetchReactionRoles();
 
-    logger.info("Successfully removed the reaction role.");
+    logger.info("Removed the reaction role successfully.");
   } catch (err) {
     logger.error({ err }, "Failed to remove the reaction role.");
     await interaction.reply({
@@ -371,7 +371,7 @@ export const listReactionRole = async (
     .setDescription(description);
   await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 
-  logger.info("Successfully listed reaction roles.");
+  logger.info("Listed reaction roles successfully.");
 };
 
 const findReactionRole = async (

@@ -16,7 +16,7 @@ export const webhook: DiscordWebhook = {
           const logger = getLogger();
 
           const dailyNote = await genshin.record.dailyNote();
-          logger.info({ dailyNote }, "Fetched Genshin daily note.");
+          logger.info({ dailyNote }, "Fetched Genshin note.");
 
           // 探索派遣の通知
           void notifyExpedition(webhookClient, dailyNote);
