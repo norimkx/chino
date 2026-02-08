@@ -21,6 +21,8 @@ jobs:
           port: 22
           script: |
             cd ~/chino
-            git pull origin main
-            docker compose down --rmi
+            git fetch origin main
+            git reset --hard origin/main
+            docker compose down
             docker compose -f compose.yml -f compose.prod.yml up -d --build
+            docker image prune -f
