@@ -1,4 +1,3 @@
-import { loadGiftCodeChannels } from "@/domain/models/giftCodeChannelModel";
 import { getLogger } from "@/lib/context";
 import { prisma } from "@/lib/prisma";
 import { ClientEvents, Events } from "discord.js";
@@ -13,8 +12,9 @@ export const createGiftCodeUrl = async (
 
   const message = args[0];
 
-  const giftCodeChannels = await loadGiftCodeChannels();
-  const channel = giftCodeChannels.find((c) => c.id === message.channelId);
+  const channel = await prisma.giftCodeChannel.findUnique({
+    where: { id: message.channelId },
+  });
   if (channel == null) {
     logger.debug(
       { channelId: message.channelId },
@@ -49,19 +49,15 @@ export const createGiftCodeUrl = async (
 
   // ギフトコードが新規か既出かを確認して分類
   try {
-    const giftCodes = await prisma.giftCode.findMany({
-      where: { channelId: channel.id },
-      select: { code: true },
-    });
-    logger.info(
-      { channelId: channel.id, count: giftCodes.length },
-      "Fetched existing gift codes from the database.",
-    );
     for (const code of codes) {
-      if (giftCodes.some((c) => c.code === code)) {
-        existingCodes.push(code);
-      } else {
+      if (
+        (await prisma.giftCode.findFirst({
+          where: { code, channelId: channel.id },
+        })) == null
+      ) {
         newCodes.push(code);
+      } else {
+        existingCodes.push(code);
       }
     }
     logger.info(

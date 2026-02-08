@@ -1,7 +1,3 @@
-import {
-  fetchReactionRoles,
-  loadReactionRoles,
-} from "@/domain/models/reactionRoleModel";
 import { getLogger } from "@/lib/context";
 import { prisma } from "@/lib/prisma";
 import { ReactionRole } from "@prisma/client";
@@ -153,35 +149,32 @@ export const addReactionRole = async (
     "Requested to add a reaction role.",
   );
 
-  // リアクションロール設定を取得
-  const reactionRoles = await loadReactionRoles();
-
   // リアクションロールがすでに存在していないかチェック
-  {
-    const reactionRole = reactionRoles.find((r) => r.roleId === role.id);
-    if (reactionRole != null) {
-      logger.info("Reaction role already exists, aborting addition.");
-      await interaction.reply({
-        content: "The reaction role already exists.",
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
+  if (
+    (await prisma.reactionRole.findUnique({
+      where: { roleId: role.id },
+    })) != null
+  ) {
+    logger.info("Reaction role already exists, aborting addition.");
+    await interaction.reply({
+      content: "The reaction role already exists.",
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
   }
 
   // 同じメッセージに同じ絵文字で登録しようとしていないかチェック
-  {
-    const reactionRole = reactionRoles.find(
-      (r) => r.messageId === messageId && r.emoji === escapeEmoji(emoji),
-    );
-    if (reactionRole != null) {
-      logger.info("Duplicate emoji in the message, aborting addition.");
-      await interaction.reply({
-        content: "Duplicate emoji in the message.",
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
+  if (
+    (await prisma.reactionRole.findFirst({
+      where: { messageId, emoji: escapeEmoji(emoji) },
+    })) != null
+  ) {
+    logger.info("Duplicate emoji in the message, aborting addition.");
+    await interaction.reply({
+      content: "Duplicate emoji in the message.",
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
   }
 
   // 絵文字チェック
@@ -255,9 +248,6 @@ export const addReactionRole = async (
       flags: MessageFlags.Ephemeral,
     });
 
-    // リアクションロールオブジェクトを更新
-    await fetchReactionRoles();
-
     logger.info("Added the reaction role successfully.");
   } catch (err) {
     logger.error({ err }, "Failed to add the reaction role.");
@@ -281,8 +271,9 @@ export const removeReactionRole = async (
   logger.info({ roleId: role.id }, "Requested to remove a reaction role.");
 
   // リアクションロール設定を取得
-  const reactionRoles = await loadReactionRoles();
-  const reactionRole = reactionRoles.find((r) => r.roleId === role.id);
+  const reactionRole = await prisma.reactionRole.findUnique({
+    where: { roleId: role.id },
+  });
 
   // 指定のリアクションロール設定が見つからなければ終了
   if (reactionRole == null) {
@@ -334,9 +325,6 @@ export const removeReactionRole = async (
       flags: MessageFlags.Ephemeral,
     });
 
-    // リアクションロールオブジェクトを更新
-    await fetchReactionRoles();
-
     logger.info("Removed the reaction role successfully.");
   } catch (err) {
     logger.error({ err }, "Failed to remove the reaction role.");
@@ -357,13 +345,23 @@ export const listReactionRole = async (
 
   logger.info("Requested to list reaction roles.");
 
-  const reactionRoles = await fetchReactionRoles();
-  const descriptions = reactionRoles
-    .filter((reactionRole) => reactionRole.guildId === interaction.guildId)
-    .map(
-      (reactionRole) =>
-        `${unescapeEmoji(reactionRole.emoji)} - <@&${reactionRole.roleId}>`,
-    );
+  if (interaction.guildId == null) {
+    logger.error("interaction.guildId is null. Aborting listing.");
+    await interaction.reply({
+      content:
+        "Cannot retrieve reaction roles outside of a server. Please use this command in a server.",
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  const reactionRoles = await prisma.reactionRole.findMany({
+    where: { guildId: interaction.guildId },
+  });
+  const descriptions = reactionRoles.map(
+    (reactionRole) =>
+      `${unescapeEmoji(reactionRole.emoji)} - <@&${reactionRole.roleId}>`,
+  );
   const description =
     descriptions.length > 0 ? descriptions.join("\n") : "No Reaction Roles";
   const embed = new EmbedBuilder()
@@ -376,13 +374,12 @@ export const listReactionRole = async (
 
 const findReactionRole = async (
   reaction: MessageReaction | PartialMessageReaction,
-): Promise<ReactionRole | undefined> => {
-  const reactionRoles = await loadReactionRoles();
-  return reactionRoles.find((r) => {
-    const emoji = unescapeEmoji(r.emoji);
-    return (
-      r.messageId === reaction.message.id && emoji === reaction.emoji.toString()
-    );
+): Promise<ReactionRole | null> => {
+  return await prisma.reactionRole.findFirst({
+    where: {
+      messageId: reaction.message.id,
+      emoji: escapeEmoji(reaction.emoji.toString()),
+    },
   });
 };
 
