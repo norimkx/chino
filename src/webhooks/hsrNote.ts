@@ -12,14 +12,13 @@ export const webhook: DiscordWebhook = {
     CronJob.from({
       cronTime: "0 0 */1 * * *", // 1時間おきに実行
       onTick: wrapCronJob("HsrNote", async () => {
+        const logger = getLogger();
+
         try {
-          const logger = getLogger();
-
           const hsrNote = await hsr.record.note();
-          logger.info({ hsrNote }, "Fetched HSR note.");
+          logger.info({ hsrNote }, "HSR note fetch success");
 
-          // 依頼の通知
-          void notifyExpedition(webhookClient, hsrNote);
+          await notifyExpedition(webhookClient, hsrNote);
         } catch (err) {
           await webhookClient.send(
             "【スタレ】リアルタイム便箋の取得に失敗しました",
@@ -48,35 +47,30 @@ const notifyExpedition = async (
 
   // 完了済みで通知を送信済みの場合、何もしない
   if (remainingTime === 0 && expeditionNotified) {
-    logger.info("HSR: Expedition already notified. Skipping.");
+    logger.info("HSR expedition skip: notified");
     return;
   }
 
   // 残り時間が1時間未満の場合、完了を待って通知を送信
   if (remainingTime < 1 * 60 * 60) {
-    logger.info(
-      "HSR: Expedition will complete in less than 1 hour. Waiting to notify.",
-    );
+    logger.info("HSR expedition wait: < 1h");
     expeditionNotified = true;
     await setTimeout(remainingTime * 1000);
     await webhookClient.send("【スタレ】依頼が完了しました");
-    logger.info("HSR: Expedition completion notified.");
+    logger.info("HSR expedition notify success");
     return;
   }
 
   // 残り時間が2時間未満の場合、完了時刻を通知
   if (remainingTime < 2 * 60 * 60) {
-    logger.info(
-      "HSR: Expedition will complete in less than 2 hours. Notifying completion time.",
-    );
-    expeditionNotified = true;
     const timestamp = Date.now() / 1000 + remainingTime;
     await webhookClient.send(
       `【スタレ】依頼が <t:${timestamp.toFixed()}:t> に完了します`,
     );
-    logger.info("HSR: Expedition completion time notified.");
+    logger.info("HSR expedition ETC notify success");
+    return;
   }
 
   expeditionNotified = false;
-  logger.info("HSR: Expedition not ready soon. Skipping notification.");
+  logger.info("HSR expedition skip: not ready");
 };

@@ -12,7 +12,7 @@ const main = async (): Promise<void> => {
       baseUrl: "https://hsr.hoyoverse.com/gift?code=",
     },
   });
-  console.log("seeded", result);
+  console.log("Seeding success", result);
 };
 
 void main()
@@ -20,7 +20,7 @@ void main()
     await prisma.$disconnect();
   })
   .catch(async (err: unknown) => {
-    console.error("seed failed", err);
+    console.error("Seeding fail", err);
     await prisma.$disconnect();
     process.exit(1);
   });

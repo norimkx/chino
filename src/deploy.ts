@@ -13,15 +13,17 @@ dotenv.config();
 
 const main = async (isGlobal = false): Promise<void> => {
   // 環境変数読み込み
-  const token = isGlobal ? process.env.CHINO_TOKEN : process.env.FUYU_TOKEN;
-  const clientId = isGlobal
-    ? process.env.CHINO_APP_ID
-    : process.env.FUYU_APP_ID;
-  const guildId = isGlobal ? "" : process.env.GUILD_ID;
+  const token =
+    (isGlobal ? process.env.CHINO_TOKEN : process.env.FUYU_TOKEN) ?? "";
+  const clientId =
+    (isGlobal ? process.env.CHINO_APP_ID : process.env.FUYU_APP_ID) ?? "";
+  const guildId = process.env.GUILD_ID ?? "";
 
-  if (!token || !clientId || !guildId) {
-    throw new Error("Could not get environment variables.");
+  if (!token || !clientId || (!guildId && !isGlobal)) {
+    logger.error({ token, clientId, guildId }, "Variables load fail");
+    throw new Error("Variables load fail");
   }
+  logger.info({ token, clientId, guildId }, "Variables load");
 
   // スラッシュコマンド読み込み
   const commands: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [];
@@ -36,9 +38,7 @@ const main = async (isGlobal = false): Promise<void> => {
     if ("data" in command && "execute" in command) {
       commands.push(command.data.toJSON());
     } else {
-      logger.warn(
-        `The command at ${filePath} is missing a required "data" or "execute" property.`,
-      );
+      logger.warn({ file }, "Command load fail: missing properties");
     }
   }
 
@@ -47,10 +47,8 @@ const main = async (isGlobal = false): Promise<void> => {
   // コマンドをデプロイ
   try {
     logger.info(
-      `Deploying commands ${isGlobal ? "globally" : "to the guild"}.`,
-    );
-    logger.info(
-      `Started refreshing ${commands.length.toFixed()} application (/) commands.`,
+      { count: commands.length, global: isGlobal },
+      "Command deploy start",
     );
     const data = await rest.put(
       isGlobal
@@ -59,10 +57,11 @@ const main = async (isGlobal = false): Promise<void> => {
       { body: commands },
     );
     logger.info(
-      `Successfully reloaded ${(data as unknown[]).length.toFixed()} application (/) commands.`,
+      { count: (data as unknown[]).length, global: isGlobal },
+      "Command deploy success",
     );
   } catch (err) {
-    logger.error({ err }, "Failed to deploy commands.");
+    logger.error({ err }, "Command deploy fail");
   }
 };
 

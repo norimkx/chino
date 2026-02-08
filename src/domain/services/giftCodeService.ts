@@ -6,11 +6,9 @@ import { ClientEvents, Events } from "discord.js";
  * ギフトコード交換用URLを生成して送信する。
  */
 export const createGiftCodeUrl = async (
-  ...args: ClientEvents[Events.MessageCreate]
+  message: ClientEvents[Events.MessageCreate][0],
 ): Promise<void> => {
   const logger = getLogger();
-
-  const message = args[0];
 
   const channel = await prisma.giftCodeChannel.findUnique({
     where: { id: message.channelId },
@@ -18,7 +16,7 @@ export const createGiftCodeUrl = async (
   if (channel == null) {
     logger.debug(
       { channelId: message.channelId },
-      "Channel is not registered for gift code processing, skipping.",
+      "Gift code skip: unregistered channel",
     );
     return;
   }
@@ -27,7 +25,7 @@ export const createGiftCodeUrl = async (
   if (/[^A-Za-z0-9\s]/.test(message.content)) {
     logger.debug(
       { message: message.content },
-      "Message contains non-alphanumeric characters, skipping gift code processing.",
+      "Gift code skip: invalid characters",
     );
     return;
   }
@@ -38,64 +36,50 @@ export const createGiftCodeUrl = async (
   if (rawCodes == null) {
     logger.debug(
       { message: message.content },
-      "Gift codes not found in the message, skipping.",
+      "Gift code skip: code not found",
     );
     return;
   }
 
   const codes = [...new Set(rawCodes)];
-  const newCodes: string[] = [];
-  const existingCodes: string[] = [];
 
   // ギフトコードが新規か既出かを確認して分類
   try {
-    for (const code of codes) {
-      if (
-        (await prisma.giftCode.findFirst({
-          where: { code, channelId: channel.id },
-        })) == null
-      ) {
-        newCodes.push(code);
-      } else {
-        existingCodes.push(code);
-      }
-    }
+    const existingRecords = await prisma.giftCode.findMany({
+      where: { channelId: channel.id, code: { in: codes } },
+      select: { code: true },
+    });
+
+    const existingSet = new Set(existingRecords.map((r) => r.code));
+    const newCodes = codes.filter((c) => !existingSet.has(c));
+    const existingCodes = codes.filter((c) => existingSet.has(c));
     logger.info(
       { newCodes, existingCodes },
-      "Classified gift codes into new and existing.",
+      "Gift code classification success",
     );
-  } catch (err) {
-    logger.error({ err }, "Failed to fetch existing gift codes.");
-    return;
-  }
 
-  // 新規コードをURLに変換、既出コードはそのまま出力
-  // URLは "<>" で囲んで埋め込みを抑制する
-  const urls = newCodes.map((code) => `<${channel.baseUrl}${code}>`);
-  let text = urls.join("\n");
-  if (existingCodes.length > 0) {
-    text += `\n既出コード: ${existingCodes.join(", ")}`;
-  }
-
-  try {
-    // URL等を送信
-    await message.channel.send(text);
-    logger.info("Sent gift code URLs to the channel.");
-
-    if (newCodes.length === 0) {
-      logger.info("No new gift codes to save. Exiting.");
-      return;
+    // 新規コードをURLに変換、既出コードはそのまま出力
+    // URLは "<>" で囲んで埋め込みを抑制する
+    const urls = newCodes.map((code) => `<${channel.baseUrl}${code}>`);
+    let text = urls.join("\n");
+    if (existingCodes.length > 0) {
+      text += `\n既出コード: ${existingCodes.join(", ")}`;
     }
 
+    // URL等を送信
+    await message.channel.send(text || "有効なコードがありませんでした");
+    logger.info("Gift code send success");
+
     // 新規コードをDBに保存
-    logger.info({ codes }, "Saving new gift codes to the database.");
-    const data = codes.map((code) => ({
-      code,
-      channelId: channel.id,
-    }));
-    const { count } = await prisma.giftCode.createMany({ data });
-    logger.info({ count }, "Saved new gift codes to the database.");
+    if (newCodes.length > 0) {
+      const data = newCodes.map((code) => ({
+        code,
+        channelId: channel.id,
+      }));
+      const { count } = await prisma.giftCode.createMany({ data });
+      logger.info({ count }, "Gift code record create success");
+    }
   } catch (err) {
-    logger.error({ err }, "Failed to send gift code URLs or save new codes.");
+    logger.error({ err, messageId: message.id }, "Gift code processing fail");
   }
 };

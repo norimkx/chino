@@ -15,7 +15,7 @@ import path from "node:path";
 dotenv.config();
 
 const main = async (): Promise<void> => {
-  logger.info("Starting Discord bot...");
+  logger.info("Bot start");
 
   const client = new Client({
     intents: [
@@ -30,7 +30,7 @@ const main = async (): Promise<void> => {
   client.cooldowns = new Collection();
 
   // スラッシュコマンド読み込み
-  logger.info("Loading slash commands...");
+  logger.info("Command load start");
   const commandsPath = path.join(__dirname, "commands");
   const commandFiles = fs
     .readdirSync(commandsPath)
@@ -41,16 +41,14 @@ const main = async (): Promise<void> => {
     const { command } = (await import(filePath)) as CommandModule;
     if ("data" in command && "execute" in command) {
       client.commands.set(command.data.name, command);
-      logger.info(`Loaded command: ${command.data.name}`);
+      logger.info({ commandName: command.data.name }, "Command load");
     } else {
-      logger.warn(
-        `The command at ${filePath} is missing a required "data" or "execute" property.`,
-      );
+      logger.warn({ file }, "Command load fail: missing properties");
     }
   }
 
   // イベント処理読み込み
-  logger.info("Loading event handlers...");
+  logger.info("Event load start");
   const eventsPath = path.join(__dirname, "events");
   const eventFiles = fs
     .readdirSync(eventsPath)
@@ -63,22 +61,22 @@ const main = async (): Promise<void> => {
       client.once(event.name, (...args) => {
         void wrapEvent(event, ...args);
       });
-      logger.info(`Loaded once event: ${event.name}`);
+      logger.info({ eventName: event.name, once: true }, "Event load");
     } else {
       client.on(event.name, (...args) => {
         void wrapEvent(event, ...args);
       });
-      logger.info(`Loaded event: ${event.name}`);
+      logger.info({ eventName: event.name, once: false }, "Event load");
     }
   }
 
   void client.login();
 
   // ウェブフック
-  logger.info("Setting up webhooks...");
+  logger.info("Webhook setup start");
   const webhookUrl = process.env.WEBHOOK_URL;
   if (!webhookUrl) {
-    logger.warn("WEBHOOK_URL is not defined. Skipping webhook setup.");
+    logger.warn("Webhook setup skip: missing URL");
     return;
   }
 
@@ -93,7 +91,7 @@ const main = async (): Promise<void> => {
     const filePath = path.join(webhooksPath, file);
     const { webhook } = (await import(filePath)) as WebhookModule;
     void webhook.execute(webhookClient);
-    logger.info(`Executed webhook: ${file}`);
+    logger.info({ file }, "Webhook execute");
   }
 };
 
@@ -101,18 +99,18 @@ const main = async (): Promise<void> => {
 
 // 1. 同期コード内での未キャッチ例外
 process.on("uncaughtException", (err) => {
-  logger.fatal({ err }, "uncaughtException detected! System exiting...");
+  logger.fatal({ err }, "Uncaught exception");
   process.exit(1);
 });
 
 // 2. 非同期コード（Promise）での未処理の拒否
 process.on("unhandledRejection", (reason, promise) => {
-  logger.error({ reason, promise }, "unhandledRejection detected!");
+  logger.error({ reason, promise }, "Unhandled rejection");
 });
 
 // 3. 正常終了（SIGTERMなど）のハンドル
 process.on("SIGTERM", () => {
-  logger.info("SIGTERM received. Cleaning up...");
+  logger.info("SIGTERM receive");
   process.exit(0);
 });
 

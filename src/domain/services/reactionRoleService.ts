@@ -17,30 +17,17 @@ import {
  * リアクションロールがsecretの場合、ロールを付与または解除する。
  */
 export const addRole = async (
-  ...args: ClientEvents[Events.MessageReactionAdd]
+  reaction: ClientEvents[Events.MessageReactionAdd][0],
+  user: ClientEvents[Events.MessageReactionAdd][1],
 ): Promise<void> => {
   const logger = getLogger();
-
-  const reaction = args[0];
-  const user = args[1];
-
-  if (user.bot) return;
-
-  if (reaction.partial) {
-    try {
-      await reaction.fetch();
-    } catch (err) {
-      logger.error({ err }, "Something went wrong when fetching the reaction.");
-      return;
-    }
-  }
 
   // 対応するリアクションロール設定を取得
   const reactionRole = await findReactionRole(reaction);
   if (reactionRole == null) {
     logger.debug(
       { messageId: reaction.message.id, reaction: reaction.emoji.toString() },
-      "Reaction role not found.",
+      "Reaction role skip: unregistered",
     );
     return;
   }
@@ -48,31 +35,32 @@ export const addRole = async (
   const { roleId, secret } = reactionRole;
 
   try {
-    const guild = reaction.message.guild;
-    const member = await guild?.members.fetch(user.id);
+    const member = await reaction.message.guild?.members.fetch(user.id);
     if (member == null) {
-      logger.debug({ user }, "Member not found in guild.");
+      logger.warn({ userId: user.id }, "Reaction role skip: member not found");
       return;
     }
+
+    const metadata = { userId: member.id, roleId };
 
     // ロールを付与または解除する
     if (secret && member.roles.cache.has(roleId)) {
       // secretで既にロールを持っている場合、ロールを解除する
       await member.roles.remove(roleId);
-      logger.info({ member, roleId }, "Removed role.");
+      logger.info(metadata, "Reaction role: remove success (secret toggle)");
     } else {
       // それ以外ならロールを付与する
       await member.roles.add(roleId);
-      logger.info({ member, roleId }, "Added role.");
+      logger.info(metadata, "Reaction role: add success");
     }
 
     // secretの場合、リアクションを削除する
     if (secret) {
       await reaction.users.remove(user.id);
-      logger.info({ member }, "Removed reaction for secret role.");
+      logger.info(metadata, "Reaction role: secret cleanup success");
     }
   } catch (err) {
-    logger.error({ err }, "Error occurred while adding/removing role.");
+    logger.error({ err, userId: user.id, roleId }, "Reaction role: add fail");
   }
 };
 
@@ -80,54 +68,47 @@ export const addRole = async (
  * リアクションに反応してロールを解除する。
  */
 export const removeRole = async (
-  ...args: ClientEvents[Events.MessageReactionAdd]
+  reaction: ClientEvents[Events.MessageReactionAdd][0],
+  user: ClientEvents[Events.MessageReactionAdd][1],
 ): Promise<void> => {
   const logger = getLogger();
-
-  const reaction = args[0];
-  const user = args[1];
-
-  if (user.bot) return;
-
-  if (reaction.partial) {
-    try {
-      await reaction.fetch();
-    } catch (err) {
-      logger.error({ err }, "Something went wrong when fetching the reaction.");
-      return;
-    }
-  }
 
   // 対応するリアクションロール設定を取得
   const reactionRole = await findReactionRole(reaction);
   if (reactionRole == null) {
     logger.debug(
       { messageId: reaction.message.id, reaction: reaction.emoji.toString() },
-      "Reaction role not found.",
+      "Reaction role skip: unregistered",
     );
     return;
   }
 
   const { roleId, secret } = reactionRole;
 
+  // secretの場合、ロール付与時のリアクション削除に反応しないようスキップする
   if (secret) {
-    logger.debug("Secret reaction role, skipping role removal.");
+    logger.debug(
+      { userId: user.id, roleId },
+      "Reaction role skip: secret toggle",
+    );
     return;
   }
 
   try {
-    const guild = reaction.message.guild;
-    const member = await guild?.members.fetch(user.id);
+    const member = await reaction.message.guild?.members.fetch(user.id);
     if (member == null) {
-      logger.debug({ user }, "Member not found in guild.");
+      logger.warn({ userId: user.id }, "Reaction role skip: member not found");
       return;
     }
 
     // ロール解除
     await member.roles.remove(roleId);
-    logger.info({ member, roleId }, "Removed role.");
+    logger.info({ userId: member.id, roleId }, "Reaction role: remove success");
   } catch (err) {
-    logger.error({ err }, "Error occurred while removing role.");
+    logger.error(
+      { err, userId: user.id, roleId },
+      "Reaction role: remove fail",
+    );
   }
 };
 
@@ -144,18 +125,17 @@ export const addReactionRole = async (
   const role = interaction.options.getRole("role", true);
   const secret = interaction.options.getBoolean("secret") ?? false;
 
-  logger.info(
-    { messageId, emoji, roleId: role.id, secret },
-    "Requested to add a reaction role.",
-  );
-
   // リアクションロールがすでに存在していないかチェック
   if (
     (await prisma.reactionRole.findUnique({
       where: { roleId: role.id },
+      select: { roleId: true },
     })) != null
   ) {
-    logger.info("Reaction role already exists, aborting addition.");
+    logger.info(
+      { roleId: role.id },
+      "Reaction role config skip: duplicate roleId",
+    );
     await interaction.reply({
       content: "The reaction role already exists.",
       flags: MessageFlags.Ephemeral,
@@ -167,9 +147,13 @@ export const addReactionRole = async (
   if (
     (await prisma.reactionRole.findFirst({
       where: { messageId, emoji: escapeEmoji(emoji) },
+      select: { roleId: true },
     })) != null
   ) {
-    logger.info("Duplicate emoji in the message, aborting addition.");
+    logger.info(
+      { messageId, emoji },
+      "Reaction role config skip: duplicate emoji",
+    );
     await interaction.reply({
       content: "Duplicate emoji in the message.",
       flags: MessageFlags.Ephemeral,
@@ -184,7 +168,7 @@ export const addReactionRole = async (
       (e) => e.toString() === emoji,
     );
     if (customEmoji == null) {
-      logger.info("Custom emoji not found, aborting addition.");
+      logger.info({ emoji }, "Reaction role config skip: emoji not found");
       await interaction.reply({
         content: "This emoji is not available.",
         flags: MessageFlags.Ephemeral,
@@ -194,7 +178,7 @@ export const addReactionRole = async (
   } else {
     // 絵文字数チェック
     if (emojiLength(emoji) !== 1) {
-      logger.info("Multiple emojis detected, aborting addition.");
+      logger.info({ emoji }, "Reaction role config skip: emoji length > 1");
       await interaction.reply({
         content: "Please enter only one emoji.",
         flags: MessageFlags.Ephemeral,
@@ -208,10 +192,13 @@ export const addReactionRole = async (
   try {
     message = await interaction.channel?.messages.fetch(messageId);
     if (message == null) {
-      throw new Error("Message not found.");
+      throw new Error("Reaction role config: message fetch fail");
     }
   } catch (err) {
-    logger.error({ err }, "Failed to fetch the message for reaction role.");
+    logger.error(
+      { err, messageId },
+      "Reaction role config: message fetch fail",
+    );
     await interaction.reply({
       content: "Failed to fetch the message.",
       flags: MessageFlags.Ephemeral,
@@ -223,12 +210,15 @@ export const addReactionRole = async (
   try {
     const guildId = interaction.guildId;
     if (guildId == null) {
-      throw new Error("interaction.guildId is null.");
+      throw new Error("Reaction role config fail: guild not found");
     }
 
     // リアクション付与
     await message.react(emoji);
-    logger.info("Added reaction to the message.");
+    logger.info(
+      { messageId, emoji },
+      "Reaction role config: reaction add success",
+    );
 
     // リアクションロール設定をDBに保存
     await prisma.reactionRole.create({
@@ -241,16 +231,18 @@ export const addReactionRole = async (
         secret,
       },
     });
-    logger.info("Saved reaction role to the database.");
 
     await interaction.reply({
       content: `Added the reaction role: <@&${role.id}>`,
       flags: MessageFlags.Ephemeral,
     });
 
-    logger.info("Added the reaction role successfully.");
+    logger.info({ roleId: role.id }, "Reaction role config: add success");
   } catch (err) {
-    logger.error({ err }, "Failed to add the reaction role.");
+    logger.error(
+      { err, roleId: role.id, messageId, emoji },
+      "Reaction role config: add fail",
+    );
     await interaction.reply({
       content: "Failed to add the reaction role.",
       flags: MessageFlags.Ephemeral,
@@ -268,8 +260,6 @@ export const removeReactionRole = async (
 
   const role = interaction.options.getRole("role", true);
 
-  logger.info({ roleId: role.id }, "Requested to remove a reaction role.");
-
   // リアクションロール設定を取得
   const reactionRole = await prisma.reactionRole.findUnique({
     where: { roleId: role.id },
@@ -277,7 +267,7 @@ export const removeReactionRole = async (
 
   // 指定のリアクションロール設定が見つからなければ終了
   if (reactionRole == null) {
-    logger.info("Reaction role not found, aborting removal.");
+    logger.info("Reaction role config skip: unregistered");
     await interaction.reply({
       content: "The reaction role does not exist.",
       flags: MessageFlags.Ephemeral,
@@ -290,26 +280,19 @@ export const removeReactionRole = async (
       reactionRole.channelId,
     );
     if (channel?.isTextBased()) {
-      try {
-        // リアクションロールが設定されているメッセージを取得
-        const message = await channel.messages.fetch(reactionRole.messageId);
+      // リアクションロールが設定されているメッセージを取得
+      const message = await channel.messages.fetch(reactionRole.messageId);
 
-        // 該当メッセージから設定したリアクションを削除
-        const emoji = unescapeEmoji(reactionRole.emoji);
-        const reaction = message.reactions.cache.find(
-          (reaction) => reaction.emoji.toString() === emoji,
-        );
-        await reaction?.remove();
-        logger.info(
-          { messageId: message.id, reaction: emoji },
-          "Removed reaction from the message.",
-        );
-      } catch (err) {
-        logger.error(
-          { err },
-          "Failed to fetch the message or remove the reaction.",
-        );
-      }
+      // 該当メッセージから設定したリアクションを削除
+      const emoji = unescapeEmoji(reactionRole.emoji);
+      const reaction = message.reactions.cache.find(
+        (reaction) => reaction.emoji.toString() === emoji,
+      );
+      await reaction?.remove();
+      logger.info(
+        { messageId: message.id, emoji },
+        "Reaction role config: reaction remove success",
+      );
     }
 
     // リアクションロール設定を削除
@@ -318,16 +301,15 @@ export const removeReactionRole = async (
         roleId: reactionRole.roleId,
       },
     });
-    logger.info("Deleted reaction role from the database.");
 
     await interaction.reply({
       content: `Removed the reaction role: <@&${role.id}>`,
       flags: MessageFlags.Ephemeral,
     });
 
-    logger.info("Removed the reaction role successfully.");
+    logger.info("Reaction role config: remove success");
   } catch (err) {
-    logger.error({ err }, "Failed to remove the reaction role.");
+    logger.error({ err }, "Reaction role config: remove fail");
     await interaction.reply({
       content: "An unexpected error occurred.",
       flags: MessageFlags.Ephemeral,
@@ -343,10 +325,11 @@ export const listReactionRole = async (
 ): Promise<void> => {
   const logger = getLogger();
 
-  logger.info("Requested to list reaction roles.");
-
   if (interaction.guildId == null) {
-    logger.error("interaction.guildId is null. Aborting listing.");
+    logger.info(
+      { userId: interaction.user.id },
+      "Reaction role config list skip: guild not found",
+    );
     await interaction.reply({
       content:
         "Cannot retrieve reaction roles outside of a server. Please use this command in a server.",
@@ -358,6 +341,7 @@ export const listReactionRole = async (
   const reactionRoles = await prisma.reactionRole.findMany({
     where: { guildId: interaction.guildId },
   });
+
   const descriptions = reactionRoles.map(
     (reactionRole) =>
       `${unescapeEmoji(reactionRole.emoji)} - <@&${reactionRole.roleId}>`,
@@ -369,7 +353,10 @@ export const listReactionRole = async (
     .setDescription(description);
   await interaction.reply({ embeds: [embed], flags: MessageFlags.Ephemeral });
 
-  logger.info("Listed reaction roles successfully.");
+  logger.info(
+    { userId: interaction.user.id, guildId: interaction.guildId },
+    "Reaction role config list success",
+  );
 };
 
 const findReactionRole = async (
@@ -384,7 +371,7 @@ const findReactionRole = async (
 };
 
 const isCustomEmoji = (emoji: string): boolean => {
-  const regex = /^<a?:\w+:\d+>$/;
+  const regex = /^<a?:.+:\d+>$/;
   return regex.test(emoji);
 };
 

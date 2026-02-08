@@ -12,9 +12,11 @@ export const wrapEvent = (
   const childLogger = logger.child({ requestId });
   return storage.run({ requestId, logger: childLogger }, async () => {
     try {
+      childLogger.debug({ eventName: event.name }, "Event execute start");
       await event.execute(...args);
+      childLogger.debug({ eventName: event.name }, "Event execute success");
     } catch (err) {
-      childLogger.error({ err }, "Event execution failed.");
+      childLogger.error({ err, eventName: event.name }, "Event execute fail");
     }
   });
 };
@@ -25,11 +27,11 @@ export const wrapCronJob = (jobName: string, tickFn: () => Promise<void>) => {
     const childLogger = logger.child({ requestId });
     await storage.run({ requestId, logger: childLogger }, async () => {
       try {
-        childLogger.info({ jobName }, "Starting cron job.");
+        childLogger.info({ jobName }, "Cron job start");
         await tickFn();
-        childLogger.info({ jobName }, "Completed cron job.");
+        childLogger.info({ jobName }, "Cron job success");
       } catch (err) {
-        childLogger.error({ jobName, err }, "Failed to complete cron job.");
+        childLogger.error({ err, jobName }, "Cron job fail");
       }
     });
   };

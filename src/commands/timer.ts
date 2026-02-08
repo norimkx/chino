@@ -24,51 +24,54 @@ export const command: SlashCommand = {
     ),
   execute: async (interaction) => {
     const logger = getLogger();
+    const userId = interaction.user.id;
 
     const min = interaction.options.getInteger("min", true);
     const sec = interaction.options.getInteger("sec") ?? 0;
 
-    const padSec = sec.toFixed().padStart(2, "0");
-    const duration = (min * 60 + sec) * 1000; // millisec
-    const endTimestamp = Math.round((Date.now() + duration) / 1000); // sec
+    if (min === 0 && sec === 0) {
+      logger.info({ userId, min, sec }, "Timer set skip: duration < 1s");
+      await interaction.reply({
+        content: "1秒以上の時間を指定してください",
+        ephemeral: true,
+      });
+      return;
+    }
+
+    const durationText = `${min.toFixed()}:${sec.toFixed().padStart(2, "0")}`;
+    const durationMs = (min * 60 + sec) * 1000;
+    const endTimestamp = Math.round((Date.now() + durationMs) / 1000);
 
     await interaction.reply(
-      `${min.toFixed()}:${padSec} のタイマーをセットしました。<t:${endTimestamp.toFixed()}:R> に終了`,
+      `${durationText} のタイマーをセットしました。<t:${endTimestamp.toFixed()}:R> に終了`,
     );
-    logger.info(
-      { user: interaction.user.tag, timer: `${min.toFixed()}:${padSec}` },
-      "Timer set.",
-    );
+    logger.info({ userId, durationText }, "Timer set start");
 
     // 最初のレスポンスから15分経過するとインタラクショントークンが失効するため、メッセージをフェッチしておく
     const message = await interaction.fetchReply();
 
-    await setTimeout(duration);
+    await setTimeout(durationMs);
 
-    await message.edit(`${min.toFixed()}:${padSec} のタイマーが終了しました`);
-    logger.info(
-      { user: interaction.user.tag, timer: `${min.toFixed()}:${padSec}` },
-      "Timer ended.",
-    );
+    try {
+      await message.edit(`${durationText} のタイマーが終了しました`);
+      logger.info({ userId, durationText }, "Timer set success");
 
-    if (interaction.channel && "send" in interaction.channel) {
-      const followUp = await interaction.channel.send({
-        content: "…時間です",
-        tts: true,
-      });
-      logger.debug(
-        { user: interaction.user.tag },
-        "Timer follow-up message sent.",
-      );
-      await setTimeout(10 * 1000); // 10 seconds
-      await followUp.delete();
-      logger.debug(
-        { user: interaction.user.tag },
-        "Timer follow-up message deleted.",
-      );
-      await setTimeout(50 * 1000); // 50 seconds
-      await message.delete();
-      logger.debug({ user: interaction.user.tag }, "Timer message deleted.");
+      if (interaction.channel && "send" in interaction.channel) {
+        const followUp = await interaction.channel.send({
+          content: "…時間です",
+          tts: true,
+        });
+        logger.info({ userId }, "Timer notify success");
+
+        await setTimeout(10 * 1000); // 10 seconds
+        await followUp.delete().catch(() => null); // 削除失敗は無視
+
+        await setTimeout(50 * 1000); // 50 seconds
+        await message.delete().catch(() => null); // 削除失敗は無視
+        logger.info({ userId }, "Timer cleanup success");
+      }
+    } catch (err) {
+      logger.error({ err, userId }, "Timer post-processing fail");
     }
   },
 };
