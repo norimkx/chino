@@ -5,3 +5,8 @@ services:
       - .env
     environment:
       - NODE_ENV=production
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-northeast-1
+        awslogs-group: chino/production
