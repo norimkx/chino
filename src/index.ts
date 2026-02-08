@@ -34,7 +34,7 @@ const main = async (): Promise<void> => {
   const commandsPath = path.join(__dirname, "commands");
   const commandFiles = fs
     .readdirSync(commandsPath)
-    .filter((file) => file.endsWith(".js"));
+    .filter((file) => file.endsWith(".js") || file.endsWith(".ts"));
 
   for (const file of commandFiles) {
     const filePath = path.join(commandsPath, file);
@@ -54,7 +54,7 @@ const main = async (): Promise<void> => {
   const eventsPath = path.join(__dirname, "events");
   const eventFiles = fs
     .readdirSync(eventsPath)
-    .filter((file) => file.endsWith(".js"));
+    .filter((file) => file.endsWith(".js") || file.endsWith(".ts"));
 
   for (const file of eventFiles) {
     const filePath = path.join(eventsPath, file);
@@ -87,7 +87,7 @@ const main = async (): Promise<void> => {
   const webhooksPath = path.join(__dirname, "webhooks");
   const webhookFiles = fs
     .readdirSync(webhooksPath)
-    .filter((file) => file.endsWith(".js"));
+    .filter((file) => file.endsWith(".js") || file.endsWith(".ts"));
 
   for (const file of webhookFiles) {
     const filePath = path.join(webhooksPath, file);
