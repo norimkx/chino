@@ -26,3 +26,19 @@ jobs:
             docker compose down
             docker compose -f compose.yml -f compose.prod.yml up -d --build
             docker image prune -f
+
+      - name: Notify Success
+        if: success()
+        uses: rjstone/discord-webhook-notify@v1
+        with:
+          webhookUrl: ${{ secrets.DISCORD_WEBHOOK }}
+          severity: info
+          details: Deploy complete
+
+      - name: Notify Failure
+        if: failure()
+        uses: rjstone/discord-webhook-notify@v1
+        with:
+          webhookUrl: ${{ secrets.DISCORD_WEBHOOK }}
+          severity: error
+          details: Deploy failed
