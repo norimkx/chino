@@ -1,0 +1,7 @@
+services:
+  app:
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
