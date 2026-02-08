@@ -13,6 +13,8 @@ model GiftCode {
   channel   GiftCodeChannel @relation(fields: [channelId], references: [id])
   channelId String
   createdAt DateTime        @default(now()) @db.Timestamptz(6)
+
+  @@unique([code, channelId])
 }
 
 model GiftCodeChannel {
@@ -27,6 +29,8 @@ model XMessage {
   sourceId  String
   targetId  String
   createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([sourceId])
 }
 
 model ReactionRole {
