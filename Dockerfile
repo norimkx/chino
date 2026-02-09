@@ -1,8 +1,16 @@
 FROM node:22-alpine
-WORKDIR /app
+
 RUN apk add --no-cache openssl
-COPY package*.json .
+
+WORKDIR /app
+RUN chown node:node /app
+
+USER node
+
+COPY --chown=node:node package*.json .
 RUN npm ci
-COPY . .
+
+COPY --chown=node:node . .
 RUN npx prisma generate && npm run build
+
 CMD ["npm", "start"]
