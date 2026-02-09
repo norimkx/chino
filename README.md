@@ -9,7 +9,7 @@
 ## 起動
 
 ```bash
-docker compose up -d
+docker compose watch
 ```
 
 ## 初回セットアップ
