@@ -145,8 +145,8 @@ export const addReactionRole = async (
 
   // 同じメッセージに同じ絵文字で登録しようとしていないかチェック
   if (
-    (await prisma.reactionRole.findFirst({
-      where: { messageId, emoji: escapeEmoji(emoji) },
+    (await prisma.reactionRole.findUnique({
+      where: { messageId_emoji: { messageId, emoji: escapeEmoji(emoji) } },
       select: { roleId: true },
     })) != null
   ) {
@@ -297,9 +297,7 @@ export const removeReactionRole = async (
 
     // リアクションロール設定を削除
     await prisma.reactionRole.delete({
-      where: {
-        roleId: reactionRole.roleId,
-      },
+      where: { roleId: reactionRole.roleId },
     });
 
     await interaction.reply({
@@ -362,10 +360,12 @@ export const listReactionRole = async (
 const findReactionRole = async (
   reaction: MessageReaction | PartialMessageReaction,
 ): Promise<ReactionRole | null> => {
-  return await prisma.reactionRole.findFirst({
+  return await prisma.reactionRole.findUnique({
     where: {
-      messageId: reaction.message.id,
-      emoji: escapeEmoji(reaction.emoji.toString()),
+      messageId_emoji: {
+        messageId: reaction.message.id,
+        emoji: escapeEmoji(reaction.emoji.toString()),
+      },
     },
   });
 };
