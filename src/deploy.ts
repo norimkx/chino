@@ -20,10 +20,10 @@ const main = async (isGlobal = false): Promise<void> => {
   const guildId = process.env.GUILD_ID ?? "";
 
   if (!token || !clientId || (!guildId && !isGlobal)) {
-    logger.error({ token, clientId, guildId }, "Variables load fail");
-    throw new Error("Variables load fail");
+    logger.error({ token, clientId, guildId }, "Failed to load variables");
+    process.exit(1);
   }
-  logger.info({ token, clientId, guildId }, "Variables load");
+  logger.info({ token, clientId, guildId }, "Loaded variables");
 
   // スラッシュコマンド読み込み
   const commands: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [];
@@ -37,8 +37,12 @@ const main = async (isGlobal = false): Promise<void> => {
     const { command } = (await import(filePath)) as CommandModule;
     if ("data" in command && "execute" in command) {
       commands.push(command.data.toJSON());
+      logger.info({ command: command.data.name }, "Loaded command");
     } else {
-      logger.warn({ file }, "Command load fail: missing properties");
+      logger.warn(
+        { command: file },
+        "Failed to load command: missing properties",
+      );
     }
   }
 
@@ -48,7 +52,7 @@ const main = async (isGlobal = false): Promise<void> => {
   try {
     logger.info(
       { count: commands.length, global: isGlobal },
-      "Command deploy start",
+      "Deploying commands",
     );
     const data = await rest.put(
       isGlobal
@@ -58,10 +62,12 @@ const main = async (isGlobal = false): Promise<void> => {
     );
     logger.info(
       { count: (data as unknown[]).length, global: isGlobal },
-      "Command deploy success",
+      "Deployed commands",
     );
+    process.exit(0);
   } catch (err) {
-    logger.error({ err }, "Command deploy fail");
+    logger.error({ err }, "Failed to deploy commands");
+    process.exit(1);
   }
 };
 

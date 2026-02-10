@@ -3,8 +3,8 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { Logger } from "pino";
 
 export interface LogContext {
-  requestId: string;
   logger: Logger;
+  traceId: string;
 }
 
 export const storage = new AsyncLocalStorage<LogContext>();

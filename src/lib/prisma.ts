@@ -21,7 +21,7 @@ export const prisma = prismaClient.$extends({
           const duration = Date.now() - start;
           logger.error(
             { err, args, duration: `${duration.toFixed()}ms` },
-            `Prisma ${model}.${operation} fail`,
+            `Prisma ${model}.${operation} failed`,
           );
           throw err;
         }

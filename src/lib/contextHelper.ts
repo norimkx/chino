@@ -8,30 +8,30 @@ export const wrapEvent = (
   event: DiscordEvent<keyof ClientEvents>,
   ...args: ClientEvents[typeof event.name]
 ) => {
-  const requestId = `event-${event.name}-${randomUUID().split("-")[0]}`;
-  const childLogger = logger.child({ requestId });
-  return storage.run({ requestId, logger: childLogger }, async () => {
+  const traceId = randomUUID();
+  const childLogger = logger.child({ traceId });
+  return storage.run({ logger: childLogger, traceId }, async () => {
     try {
-      childLogger.debug({ eventName: event.name }, "Event execute start");
+      childLogger.debug({ event: event.name }, "Processing event");
       await event.execute(...args);
-      childLogger.debug({ eventName: event.name }, "Event execute success");
+      childLogger.debug({ event: event.name }, "Processed event");
     } catch (err) {
-      childLogger.error({ err, eventName: event.name }, "Event execute fail");
+      childLogger.error({ err, event: event.name }, "Failed to process event");
     }
   });
 };
 
-export const wrapCronJob = (jobName: string, tickFn: () => Promise<void>) => {
+export const wrapCronJob = (job: string, tickFn: () => Promise<void>) => {
   return async () => {
-    const requestId = `cron-${jobName}-${randomUUID().split("-")[0]}`;
-    const childLogger = logger.child({ requestId });
-    await storage.run({ requestId, logger: childLogger }, async () => {
+    const traceId = randomUUID();
+    const childLogger = logger.child({ traceId });
+    await storage.run({ logger: childLogger, traceId }, async () => {
       try {
-        childLogger.info({ jobName }, "Cron job start");
+        childLogger.info({ job }, "Starting cron job");
         await tickFn();
-        childLogger.info({ jobName }, "Cron job success");
+        childLogger.info({ job }, "Finished cron job");
       } catch (err) {
-        childLogger.error({ err, jobName }, "Cron job fail");
+        childLogger.error({ err, job }, "Failed cron job");
       }
     });
   };

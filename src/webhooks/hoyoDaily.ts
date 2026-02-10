@@ -17,26 +17,28 @@ export const webhook: DiscordWebhook = {
         try {
           // ログインボーナス取得
           const genshinClaim = await genshin.daily.claim();
-          logger.info({ genshinClaim }, "Genshin claim success");
+          logger.info({ genshinClaim }, "Claimed genshin daily reward");
           const hsrClaim = await hsr.daily.claim();
-          logger.info({ hsrClaim }, "HSR claim success");
+          logger.info({ hsrClaim }, "Claimed hsr daily reward");
 
           // IDailyClaim.reward は正しく取得できない場合があるため、報酬情報は daily.reward() で取得する
           const day = getJSTDay(new Date());
           const genshinReward = await genshin.daily.reward(day);
-          logger.info({ genshinReward }, "Genshin reward fetch success");
+          logger.info({ genshinReward }, "Fetched genshin reward info");
           const hsrReward = await hsr.daily.reward(day);
-          logger.info({ hsrReward }, "HSR reward fetch success");
+          logger.info({ hsrReward }, "Fetched hsr reward info");
 
           const embeds = [
             createEmbed("原神　ログインボーナス", genshinClaim, genshinReward),
             createEmbed("スタレ　ログインボーナス", hsrClaim, hsrReward),
           ];
 
-          await webhookClient.send({ embeds });
+          const message = await webhookClient.send({ embeds });
+          logger.info({ messageId: message.id }, "Send daily reward report");
         } catch (err) {
           await webhookClient.send("ログインボーナスの取得に失敗しました");
           throw err;
+          // エラーログはラップ関数側で出力する
         }
       }),
       start: true,

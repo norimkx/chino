@@ -7,7 +7,7 @@ export const event: DiscordEvent<Events.ClientReady> = {
   once: true,
   execute: (client) => {
     const logger = getLogger();
-    logger.info({ userTag: client.user.tag }, "Bot login success");
+    logger.info({ userTag: client.user.tag }, "Bot is ready");
     client.user.setActivity("ティッピーをもふもふ中", {
       type: ActivityType.Custom,
     });

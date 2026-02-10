@@ -15,7 +15,7 @@ import path from "node:path";
 dotenv.config();
 
 const main = async (): Promise<void> => {
-  logger.info("Bot start");
+  logger.info("Starting bot");
 
   const client = new Client({
     intents: [
@@ -30,7 +30,7 @@ const main = async (): Promise<void> => {
   client.cooldowns = new Collection();
 
   // スラッシュコマンド読み込み
-  logger.info("Command load start");
+  logger.info("Loading commands");
   const commandsPath = path.join(__dirname, "commands");
   const commandFiles = fs
     .readdirSync(commandsPath)
@@ -41,14 +41,17 @@ const main = async (): Promise<void> => {
     const { command } = (await import(filePath)) as CommandModule;
     if ("data" in command && "execute" in command) {
       client.commands.set(command.data.name, command);
-      logger.info({ commandName: command.data.name }, "Command load");
+      logger.info({ command: command.data.name }, "Loaded command");
     } else {
-      logger.warn({ file }, "Command load fail: missing properties");
+      logger.warn(
+        { command: file },
+        "Failed to load command: missing properties",
+      );
     }
   }
 
   // イベント処理読み込み
-  logger.info("Event load start");
+  logger.info("Loading events");
   const eventsPath = path.join(__dirname, "events");
   const eventFiles = fs
     .readdirSync(eventsPath)
@@ -61,23 +64,22 @@ const main = async (): Promise<void> => {
       client.once(event.name, (...args) => {
         void wrapEvent(event, ...args);
       });
-      logger.info({ eventName: event.name, once: true }, "Event load");
+      logger.info({ event: event.name, once: true }, "Loaded event");
     } else {
       client.on(event.name, (...args) => {
         void wrapEvent(event, ...args);
       });
-      logger.info({ eventName: event.name, once: false }, "Event load");
+      logger.info({ event: event.name }, "Loaded event");
     }
   }
 
-  void client.login();
-
   // ウェブフック
-  logger.info("Webhook setup start");
+  logger.info("Executing webhooks");
+
   const webhookUrl = process.env.WEBHOOK_URL;
   if (!webhookUrl) {
-    logger.warn("Webhook setup skip: missing URL");
-    return;
+    logger.fatal("Failed to load env.WEBHOOK_URL");
+    process.exit(1);
   }
 
   const webhookClient = new WebhookClient({ url: webhookUrl });
@@ -91,8 +93,12 @@ const main = async (): Promise<void> => {
     const filePath = path.join(webhooksPath, file);
     const { webhook } = (await import(filePath)) as WebhookModule;
     void webhook.execute(webhookClient);
-    logger.info({ file }, "Webhook execute");
+    logger.info({ webhook: file }, "Executed webhook");
   }
+
+  void client.login();
+
+  logger.info("Started bot");
 };
 
 // --- 未処理のエラーをキャッチする設定 ---
@@ -110,7 +116,7 @@ process.on("unhandledRejection", (reason, promise) => {
 
 // 3. 正常終了（SIGTERMなど）のハンドル
 process.on("SIGTERM", () => {
-  logger.info("SIGTERM receive");
+  logger.info("Received SIGTERM");
   process.exit(0);
 });
 
