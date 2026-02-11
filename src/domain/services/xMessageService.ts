@@ -16,13 +16,18 @@ export const convertXMessage = async (
   const matches = [...message.content.matchAll(regexp)];
 
   if (matches.length === 0) {
-    logger.debug({ sourceId }, "X message skip: URL not found");
+    logger.debug(
+      { sourceId },
+      "Skipping to convert X message: X URL not contained",
+    );
     return;
   }
 
   const urls = matches.map((match) => `${match[1]}fxtwitter${match[3]}`);
 
   try {
+    logger.info({ sourceId }, "Converting X message");
+
     // 元メッセージの埋め込みを抑制
     await message.edit({ flags: MessageFlags.SuppressEmbeds });
 
@@ -37,12 +42,10 @@ export const convertXMessage = async (
 
     // 元メッセージと変換後メッセージの対応をDBに保存
     await prisma.xMessage.createMany({ data });
-    logger.info(
-      { sourceId, targetCount: data.length },
-      "X message convert success",
-    );
+
+    logger.info({ sourceId, targetCount: data.length }, "Converted X message");
   } catch (err) {
-    logger.error({ err, sourceId }, "X message convert fail");
+    logger.error({ err, sourceId }, "Failed to convert X message");
     throw err;
   }
 };
@@ -60,9 +63,14 @@ export const deleteXMessage = async (
     const xMessages = await prisma.xMessage.findMany({ where: { sourceId } });
 
     if (xMessages.length === 0) {
-      logger.debug({ sourceId }, "X message skip: no converted message");
+      logger.debug(
+        { sourceId },
+        "Skipping to delete converted X message: target message not found",
+      );
       return;
     }
+
+    logger.info({ sourceId }, "Deleting converted X message");
 
     // 変換後メッセージの削除
     await Promise.all(
@@ -70,20 +78,20 @@ export const deleteXMessage = async (
         try {
           const target = await message.channel.messages.fetch(x.targetId);
           await target.delete();
-          logger.info({ targetId: x.targetId }, "X message delete success");
+          logger.info({ targetId: x.targetId }, "Deleted converted X message");
         } catch {
           logger.info(
             { targetId: x.targetId },
-            "X message delete skip: already deleted",
+            "Converted X message has likely already been deleted",
           );
         }
       }),
     );
 
     const { count } = await prisma.xMessage.deleteMany({ where: { sourceId } });
-    logger.info({ sourceId, count }, "X message record delete success");
+    logger.info({ sourceId, count }, "Deleted X message records from database");
   } catch (err) {
-    logger.error({ err, sourceId }, "X message delete fail");
+    logger.error({ err, sourceId }, "Failed to delete X converted message");
     throw err;
   }
 };

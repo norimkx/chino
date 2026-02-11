@@ -14,36 +14,35 @@ export const event: DiscordEvent<Events.InteractionCreate> = {
     if (!interaction.isChatInputCommand()) return;
 
     const logger = getLogger();
+
     const { client, user, commandName } = interaction;
+    const context = { userId: user.id, command: commandName };
 
     // 呼び出されたコマンドを取得
     const command = client.commands.get(commandName);
     if (command == null) {
-      logger.warn({ commandName }, "Command not found");
+      logger.warn(context, "Command not found");
       return;
     }
 
     // クールダウン情報を取得
     const { cooldowns } = client;
-    if (!cooldowns.has(command.data.name)) {
-      cooldowns.set(command.data.name, new Collection());
+    if (!cooldowns.has(commandName)) {
+      cooldowns.set(commandName, new Collection());
     }
 
     const now = Date.now();
     const cooldownAmount = (command.cooldown ?? 3) * 1000;
-    const timestamps = cooldowns.get(command.data.name);
+    const timestamps = cooldowns.get(commandName);
 
     // クールダウン中の場合はコマンドを実行しない
     if (timestamps?.has(user.id)) {
       const expirationTime = (timestamps.get(user.id) ?? 0) + cooldownAmount;
       if (now < expirationTime) {
-        logger.info(
-          { userId: user.id, commandName: command.data.name },
-          "Command skip: cooldown",
-        );
+        logger.info(context, "Skipping to execute command: cooldown");
         const expiredTimestamp = Math.round(expirationTime / 1000);
         await interaction.reply({
-          content: `Please wait, you are on a cooldown for \`${command.data.name}\`. You can use it again <t:${expiredTimestamp.toFixed()}:R>.`,
+          content: `Please wait, you are on a cooldown for \`/${commandName}\`. You can use it again <t:${expiredTimestamp.toFixed()}:R>.`,
           flags: MessageFlags.Ephemeral,
         });
         return;
@@ -56,22 +55,13 @@ export const event: DiscordEvent<Events.InteractionCreate> = {
 
     // コマンド実行
     try {
-      logger.info(
-        { userId: user.id, commandName: command.data.name },
-        "Command execute start",
-      );
+      logger.info(context, "Executing command");
       await command.execute(interaction);
-      logger.info(
-        { userId: user.id, commandName: command.data.name },
-        "Command execute success",
-      );
+      logger.info(context, "Executed command");
     } catch (err) {
-      logger.error(
-        { err, userId: user.id, commandName: command.data.name },
-        "Command execute fail",
-      );
+      logger.error({ err, ...context }, "Failed to execute command");
       const errorResponse: InteractionReplyOptions = {
-        content: "There was an error while executing this command.",
+        content: `An error occurred while executing \`/${commandName}\`.`,
         flags: MessageFlags.Ephemeral,
       };
       if (interaction.replied || interaction.deferred) {

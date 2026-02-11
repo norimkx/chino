@@ -14,7 +14,7 @@ export const createGiftCodeUrl = async (
   if (/[^A-Za-z0-9\s]/.test(message.content)) {
     logger.debug(
       { message: message.content },
-      "Gift code skip: invalid characters",
+      "Skipping to create gift code: non-alphabetic characters",
     );
     return;
   }
@@ -25,7 +25,7 @@ export const createGiftCodeUrl = async (
   if (rawCodes == null) {
     logger.debug(
       { message: message.content },
-      "Gift code skip: code not found",
+      "Skipping to create gift code: less than 4 characters",
     );
     return;
   }
@@ -37,15 +37,15 @@ export const createGiftCodeUrl = async (
   if (channel == null) {
     logger.debug(
       { channelId: message.channelId },
-      "Gift code skip: unregistered channel",
+      "Skipping to create gift code: unregistered channel",
     );
     return;
   }
 
   const codes = [...new Set(rawCodes)];
 
-  // ギフトコードが新規か既出かを確認して分類
   try {
+    // ギフトコードが新規か既出かを確認して分類
     const existingRecords = await prisma.giftCode.findMany({
       where: { channelId: channel.id, code: { in: codes } },
       select: { code: true },
@@ -54,10 +54,7 @@ export const createGiftCodeUrl = async (
     const existingSet = new Set(existingRecords.map((r) => r.code));
     const newCodes = codes.filter((c) => !existingSet.has(c));
     const existingCodes = codes.filter((c) => existingSet.has(c));
-    logger.info(
-      { newCodes, existingCodes },
-      "Gift code classification success",
-    );
+    logger.info({ newCodes, existingCodes }, "Classified gift codes");
 
     // 新規コードをURLに変換、既出コードはそのまま出力
     // URLは "<>" で囲んで埋め込みを抑制する
@@ -68,19 +65,21 @@ export const createGiftCodeUrl = async (
     }
 
     // URL等を送信
-    await message.channel.send(text || "有効なコードがありませんでした");
-    logger.info("Gift code send success");
+    const msg = await message.channel.send(
+      text || "有効なコードがありませんでした",
+    );
+    logger.info(
+      { messageId: msg.id, newCodes, existingCodes },
+      "Send gift codes",
+    );
 
     // 新規コードをDBに保存
     if (newCodes.length > 0) {
-      const data = newCodes.map((code) => ({
-        code,
-        channelId: channel.id,
-      }));
+      const data = newCodes.map((code) => ({ code, channelId: channel.id }));
       const { count } = await prisma.giftCode.createMany({ data });
-      logger.info({ count }, "Gift code record create success");
+      logger.info({ count }, "Saved gift codes to database");
     }
   } catch (err) {
-    logger.error({ err, messageId: message.id }, "Gift code processing fail");
+    logger.error({ err, messageId: message.id }, "Failed gift code processing");
   }
 };

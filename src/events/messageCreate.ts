@@ -8,6 +8,6 @@ export const event: DiscordEvent<Events.MessageCreate> = {
   once: false,
   execute: async (message) => {
     if (message.author.bot) return;
-    await Promise.all([convertXMessage(message), createGiftCodeUrl(message)]);
+    await Promise.all([createGiftCodeUrl(message), convertXMessage(message)]);
   },
 };
