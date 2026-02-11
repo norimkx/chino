@@ -21,10 +21,9 @@ const main = async (): Promise<void> => {
     intents: [
       GatewayIntentBits.Guilds,
       GatewayIntentBits.GuildMessages,
-      GatewayIntentBits.GuildMessageReactions,
       GatewayIntentBits.MessageContent,
     ],
-    partials: [Partials.Channel, Partials.Message, Partials.Reaction],
+    partials: [Partials.Channel, Partials.Message],
   });
   client.commands = new Collection();
   client.cooldowns = new Collection();

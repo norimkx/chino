@@ -32,16 +32,3 @@ model XMessage {
 
   @@index([sourceId])
 }
-
-model ReactionRole {
-  roleId    String   @id
-  guildId   String
-  channelId String
-  messageId String
-  emoji     String
-  secret    Boolean
-  createdAt DateTime @default(now()) @db.Timestamptz(6)
-  updatedAt DateTime @updatedAt @db.Timestamptz(6)
-
-  @@unique([messageId, emoji])
-}
