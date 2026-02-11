@@ -10,17 +10,6 @@ export const createGiftCodeUrl = async (
 ): Promise<void> => {
   const logger = getLogger();
 
-  const channel = await prisma.giftCodeChannel.findUnique({
-    where: { id: message.channelId },
-  });
-  if (channel == null) {
-    logger.debug(
-      { channelId: message.channelId },
-      "Gift code skip: unregistered channel",
-    );
-    return;
-  }
-
   // 英数字以外が含まれていたら終了
   if (/[^A-Za-z0-9\s]/.test(message.content)) {
     logger.debug(
@@ -37,6 +26,18 @@ export const createGiftCodeUrl = async (
     logger.debug(
       { message: message.content },
       "Gift code skip: code not found",
+    );
+    return;
+  }
+
+  // メッセージの送信先がギフトコード対象チャンネルか確認
+  const channel = await prisma.giftCodeChannel.findUnique({
+    where: { id: message.channelId },
+  });
+  if (channel == null) {
+    logger.debug(
+      { channelId: message.channelId },
+      "Gift code skip: unregistered channel",
     );
     return;
   }
