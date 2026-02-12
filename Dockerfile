@@ -1,7 +1,5 @@
 FROM node:22-alpine
 
-RUN apk add --no-cache openssl
-
 WORKDIR /app
 RUN chown node:node /app
 
@@ -11,6 +9,6 @@ COPY --chown=node:node package*.json .
 RUN npm ci
 
 COPY --chown=node:node . .
-RUN npx prisma generate && npm run build
+RUN DATABASE_URL="postgresql://dummy" npx prisma generate && npm run build
 
-CMD ["npm", "start"]
+CMD ["node", "dist/index.js"]

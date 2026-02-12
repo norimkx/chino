@@ -1,7 +1,14 @@
+import { PrismaClient } from "@/generated/prisma/client";
 import { getLogger } from "@/lib/context";
-import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
 
-const prismaClient = new PrismaClient({ log: ["info", "warn", "error"] });
+const adapter = new PrismaPg({
+  connectionString: process.env.DATABASE_URL,
+});
+const prismaClient = new PrismaClient({
+  adapter,
+  log: ["info", "warn", "error"],
+});
 
 export const prisma = prismaClient.$extends({
   query: {
