@@ -45,10 +45,10 @@ export const command: SlashCommand = {
     const durationMs = durationSec * 1000;
     const endTimestamp = Math.round((Date.now() + durationMs) / 1000);
 
-    await interaction.reply(
+    const { id: messageId } = await interaction.reply(
       `${durationText} のタイマーをセットしました。<t:${endTimestamp.toFixed()}:R> に終了`,
     );
-    logger.info(context, "Set timer");
+    logger.info({ ...context, messageId }, "Set timer");
 
     // 最初のレスポンスから15分経過するとインタラクショントークンが失効するため、メッセージをフェッチしておく
     const message = await interaction.fetchReply();
@@ -56,7 +56,7 @@ export const command: SlashCommand = {
 
     try {
       await message.edit(`${durationText} のタイマーが終了しました`);
-      logger.info(context, "Timer ended");
+      logger.info({ ...context, messageId }, "Timer ended");
 
       if (interaction.channel && "send" in interaction.channel) {
         const followUp = await interaction.channel.send({
@@ -64,23 +64,20 @@ export const command: SlashCommand = {
           tts: true,
         });
         logger.debug(
-          { context, messageId: followUp.id },
+          { ...context, messageId: followUp.id },
           "Notified that timer ended",
         );
 
         await setTimeout(10 * 1000); // 10 seconds
         await followUp.delete().catch(() => null); // 削除失敗は無視
         logger.debug(
-          { context, messageId: followUp.id },
+          { ...context, messageId: followUp.id },
           "Deleted follow up message",
         );
 
         await setTimeout(50 * 1000); // 50 seconds
         await message.delete().catch(() => null); // 削除失敗は無視
-        logger.debug(
-          { context, messageId: message.id },
-          "Deleted timer message",
-        );
+        logger.debug({ ...context, messageId }, "Deleted timer message");
       }
     } catch (err) {
       logger.error({ err, ...context }, "Failed timer post-processing");
