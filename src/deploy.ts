@@ -3,6 +3,7 @@ import { CommandModule } from "@/types/chino";
 import {
   REST,
   RESTPostAPIChatInputApplicationCommandsJSONBody,
+  RESTPostAPIContextMenuApplicationCommandsJSONBody,
   Routes,
 } from "discord.js";
 import dotenv from "dotenv";
@@ -26,7 +27,10 @@ const main = async (isGlobal = false): Promise<void> => {
   logger.info({ token, clientId, guildId }, "Loaded variables");
 
   // スラッシュコマンド読み込み
-  const commands: RESTPostAPIChatInputApplicationCommandsJSONBody[] = [];
+  const commands: (
+    | RESTPostAPIChatInputApplicationCommandsJSONBody
+    | RESTPostAPIContextMenuApplicationCommandsJSONBody
+  )[] = [];
   const commandsPath = path.join(__dirname, "commands");
   const commandFiles = fs
     .readdirSync(commandsPath)

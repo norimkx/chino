@@ -11,9 +11,18 @@ export const event: DiscordEvent<Events.InteractionCreate> = {
   name: Events.InteractionCreate,
   once: false,
   execute: async (interaction) => {
-    if (!interaction.isChatInputCommand()) return;
-
     const logger = getLogger();
+
+    if (
+      !interaction.isChatInputCommand() &&
+      !interaction.isMessageContextMenuCommand()
+    ) {
+      logger.debug(
+        { interactionType: interaction.type },
+        "Skipping to execute command: unsupported interaction type",
+      );
+      return;
+    }
 
     const { client, user, commandName } = interaction;
     const context = { userId: user.id, command: commandName };
@@ -56,7 +65,9 @@ export const event: DiscordEvent<Events.InteractionCreate> = {
     // コマンド実行
     try {
       logger.info(context, "Executing command");
-      await command.execute(interaction);
+      await (command.execute as (i: typeof interaction) => Promise<void>)(
+        interaction,
+      );
       logger.info(context, "Executed command");
     } catch (err) {
       logger.error({ err, ...context }, "Failed to execute command");

@@ -1,18 +1,26 @@
 import {
   ChatInputCommandInteraction,
   ClientEvents,
+  ContextMenuCommandBuilder,
+  ContextMenuCommandInteraction,
   SharedSlashCommand,
   WebhookClient,
 } from "discord.js";
 
 export interface CommandModule {
-  command: SlashCommand;
+  command: SlashCommand | ContextMenuCommand;
 }
 
 export interface SlashCommand {
   cooldown?: number;
   data: SharedSlashCommand;
   execute: (interaction: ChatInputCommandInteraction) => Promise<void>;
+}
+
+export interface ContextMenuCommand {
+  cooldown?: number;
+  data: ContextMenuCommandBuilder;
+  execute: (interaction: ContextMenuCommandInteraction) => Promise<void>;
 }
 
 export interface EventModule {
