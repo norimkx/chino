@@ -34,7 +34,7 @@ jobs:
         with:
           webhookUrl: ${{ secrets.DISCORD_WEBHOOK }}
           severity: info
-          details: Deploy complete
+          details: Deploy completed
 
       - name: Notify Failure
         if: failure()
