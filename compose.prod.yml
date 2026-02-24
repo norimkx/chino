@@ -6,8 +6,39 @@ services:
       - .env
     environment:
       - NODE_ENV=production
+      - DATABASE_URL=postgresql://user:password@db:5432/mydb
+    depends_on:
+      db:
+        condition: service_healthy
     logging:
       driver: awslogs
       options:
         awslogs-region: ap-northeast-1
         awslogs-group: chino/production
+        tag: 'app-{{ with split .ImageName ":" }}{{join . "-"}}{{end}}-{{.ID}}'
+
+  db:
+    image: postgres:17-alpine
+    restart: always
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_DB=mydb
+    expose:
+      - "5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ap-northeast-1
+        awslogs-group: chino/production
+        tag: 'db-{{ with split .ImageName ":" }}{{join . "-"}}{{end}}-{{.ID}}'
+
+volumes:
+  db-data:

@@ -7,6 +7,8 @@ services:
     environment:
       - NODE_ENV=development
       - DATABASE_URL=postgresql://user:password@db:5432/mydb
+    depends_on:
+      - db
     develop:
       watch:
         - action: sync
@@ -14,8 +16,6 @@ services:
           target: /app/src
         - action: rebuild
           path: package.json
-    depends_on:
-      - db
 
   db:
     image: postgres:17-alpine
@@ -27,7 +27,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - db_data:/var/lib/postgresql/data
+      - db-data:/var/lib/postgresql/data
 
 volumes:
-  db_data:
+  db-data:
