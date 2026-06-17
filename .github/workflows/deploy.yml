@@ -24,6 +24,7 @@ jobs:
             cd ~/chino
             git fetch origin main
             git reset --hard origin/main
+            docker builder prune -f --filter until=24h
             docker compose -f compose.prod.yml up -d --build
             docker compose exec -T app npx prisma migrate deploy
             docker image prune -f
