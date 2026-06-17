@@ -54,7 +54,7 @@ export const command: ContextMenuCommand = {
 
       if (participants.length === 0) {
         await interaction.editReply(
-          "リアクションしているユーザー（Bot以外）が見つかりませんでした",
+          "リアクションしているユーザー (Bot以外) が見つかりませんでした",
         );
         logger.info(
           { messageId: targetMessage.id },
@@ -69,7 +69,7 @@ export const command: ContextMenuCommand = {
       const winner = await interaction.client.users.fetch(winnerId);
 
       await interaction.editReply({
-        content: `🎉 抽選の結果、**${winner.toString()}** さんが当選しました！（総参加者：${participants.length.toFixed()}名）`,
+        content: `🎉 抽選の結果、**${winner.toString()}** さんが当選しました！ (総参加者: ${participants.length.toFixed()}名)`,
       });
 
       logger.info(

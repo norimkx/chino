@@ -108,12 +108,12 @@ process.on("uncaughtException", (err) => {
   process.exit(1);
 });
 
-// 2. 非同期コード（Promise）での未処理の拒否
+// 2. 非同期コード (Promise) での未処理の拒否
 process.on("unhandledRejection", (reason, promise) => {
   logger.error({ reason, promise }, "Unhandled rejection");
 });
 
-// 3. 正常終了（SIGTERMなど）のハンドル
+// 3. 正常終了 (SIGTERMなど) のハンドル
 process.on("SIGTERM", () => {
   logger.info("Received SIGTERM");
   process.exit(0);

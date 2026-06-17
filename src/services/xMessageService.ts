@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { ClientEvents, Events, MessageFlags } from "discord.js";
 
 /**
- * X（旧Twitter）のリンクが含まれるメッセージに反応して、FxTwitterのリンクを送信する。
+ * X (旧Twitter) のリンクが含まれるメッセージに反応して、FxTwitterのリンクを送信する。
  */
 export const convertXMessage = async (
   message: ClientEvents[Events.MessageCreate][0],

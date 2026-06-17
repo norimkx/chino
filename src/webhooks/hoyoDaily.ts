@@ -9,7 +9,7 @@ import { IDailyClaim, IDailyReward } from "node-hoyolab";
 export const webhook: DiscordWebhook = {
   execute: (webhookClient) => {
     CronJob.from({
-      cronTime: "0 0 1 * * *", // 毎日 1:00 (JST) に実行
+      cronTime: "0 0 1 * * *", // 毎日1:00 (JST) に実行
       timeZone: "Asia/Tokyo",
       onTick: wrapCronJob("HoyoDaily", async () => {
         const logger = getLogger();
