@@ -20,6 +20,7 @@ jobs:
           key: ${{ secrets.SSH_KEY }}
           port: 22
           script: |
+            set -e
             cd ~/chino
             git fetch origin main
             git reset --hard origin/main
