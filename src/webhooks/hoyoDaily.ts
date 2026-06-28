@@ -29,8 +29,8 @@ export const webhook: DiscordWebhook = {
           logger.info({ hsrReward }, "Fetched hsr reward info");
 
           const embeds = [
-            createEmbed("原神　ログインボーナス", genshinClaim, genshinReward),
-            createEmbed("スタレ　ログインボーナス", hsrClaim, hsrReward),
+            createEmbed("原神 ログインボーナス", genshinClaim, genshinReward),
+            createEmbed("スタレ ログインボーナス", hsrClaim, hsrReward),
           ];
 
           const message = await webhookClient.send({ embeds });
@@ -51,15 +51,20 @@ const createEmbed = (
   claim: IDailyClaim,
   reward: IDailyReward,
 ) => {
+  const isSuccess = claim.status === "OK";
+  const embedColor = isSuccess ? 0x4caf50 : 0xff9800;
+  const statusEmoji = isSuccess ? "✅" : "⚠️";
+
   return new EmbedBuilder()
-    .setTitle(title)
-    .setDescription(claim.status)
+    .setTitle(`🎁 ${title}`)
+    .setColor(embedColor)
+    .setDescription(`${statusEmoji} ${claim.status}`)
     .setThumbnail(reward.award.icon)
     .addFields(
-      { name: "日付", value: claim.info.today },
       { name: "報酬", value: reward.award.name, inline: true },
       { name: "個数", value: reward.award.cnt.toFixed(), inline: true },
-    );
+    )
+    .setTimestamp();
 };
 
 const formatter = new Intl.DateTimeFormat("en-US", {
