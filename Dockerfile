@@ -11,4 +11,4 @@ RUN npm ci
 COPY --chown=node:node . .
 RUN DATABASE_URL="postgresql://dummy" npx prisma generate && npm run build
 
-CMD ["node", "dist/index.js"]
+CMD ["sh", "-c", "npx prisma migrate deploy && exec node dist/index.js"]
