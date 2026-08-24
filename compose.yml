@@ -27,7 +27,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - db-data:/var/lib/postgresql
+      - db_data:/var/lib/postgresql
 
 volumes:
-  db-data:
+  db_data:
