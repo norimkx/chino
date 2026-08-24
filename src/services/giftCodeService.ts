@@ -76,7 +76,10 @@ export const createGiftCodeUrl = async (
     // 新規コードをDBに保存
     if (newCodes.length > 0) {
       const data = newCodes.map((code) => ({ code, channelId: channel.id }));
-      const { count } = await prisma.giftCode.createMany({ data });
+      const { count } = await prisma.giftCode.createMany({
+        data,
+        skipDuplicates: true,
+      });
       logger.info({ count }, "Saved gift codes to database");
     }
   } catch (err) {
