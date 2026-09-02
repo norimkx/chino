@@ -42,18 +42,15 @@ const sendDailyReport = async (
   const logger = getLogger();
 
   // 1. 開拓力情報のフォーマット
-  const staminaStatus = `${note.current_stamina.toFixed()} / ${note.max_stamina.toFixed()}`;
-
+  const staminaStatus = `**${note.current_stamina.toFixed()}** / ${note.max_stamina.toFixed()}`;
   const staminaRecoveryInfo =
     note.current_stamina >= note.max_stamina
       ? "上限に達しました"
-      : `上限回復: <t:${note.stamina_full_ts.toFixed()}:s> (<t:${note.stamina_full_ts.toFixed()}:R>)`;
+      : `<t:${note.stamina_full_ts.toFixed()}:t> に回復完了`;
 
   // 2. デイリー訓練進捗のフォーマット
   const isDailyCleared = note.current_train_score >= note.max_train_score;
-  const dailyStatus = isDailyCleared
-    ? `✅ 完了 (${note.current_train_score.toFixed()} / ${note.max_train_score.toFixed()})`
-    : `⚠️ 未完了 (${note.current_train_score.toFixed()} / ${note.max_train_score.toFixed()})`;
+  const dailyStatus = `**${note.current_train_score.toFixed()}** / ${note.max_train_score.toFixed()}`;
 
   // 3. Embedの構築
   const embed = new EmbedBuilder()
@@ -61,12 +58,12 @@ const sendDailyReport = async (
     .setColor(isDailyCleared ? 0x4caf50 : 0xff9800) // デイリー完了時は緑、未完了時はオレンジ
     .addFields(
       {
-        name: "🔋 開拓力",
-        value: `**${staminaStatus}**\n${staminaRecoveryInfo}`,
+        name: "開拓力",
+        value: `${staminaStatus} …… ${staminaRecoveryInfo}`,
         inline: false,
       },
       {
-        name: "📅 デイリー訓練",
+        name: "デイリー訓練",
         value: dailyStatus,
         inline: false,
       },

@@ -28,13 +28,13 @@ const STAMINA_THRESHOLDS: StaminaThreshold[] = [
     key: "twoHour",
     secBeforeFull: 2 * 60 * 60,
     buildMessage: (note) =>
-      `⚡ 開拓力が上限まで残り2時間になりました。上限 (${note.max_stamina.toFixed()}) まで <t:${note.stamina_full_ts.toFixed()}:R> です`,
+      `⚡ 開拓力の回復完了まで残り2時間です。回復完了: <t:${note.stamina_full_ts.toFixed()}:t>`,
   },
   {
     key: "tenMinute",
     secBeforeFull: 10 * 60,
     buildMessage: (note) =>
-      `⚡ 開拓力が上限まで残り10分になりました。上限 (${note.max_stamina.toFixed()}) まで <t:${note.stamina_full_ts.toFixed()}:R> です`,
+      `⚡ 開拓力の回復完了まで残り10分です。回復完了: <t:${note.stamina_full_ts.toFixed()}:t>`,
   },
 ];
 
