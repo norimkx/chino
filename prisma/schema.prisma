@@ -32,3 +32,9 @@ model XMessage {
 
   @@index([sourceId])
 }
+
+model HsrStaminaAlertState {
+  id                    Int       @id
+  notifiedStaminaFullTs DateTime? @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(6)
+}
