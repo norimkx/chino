@@ -10,7 +10,7 @@ export const command: SlashCommand = {
     .addIntegerOption((option) =>
       option
         .setName("min")
-        .setDescription("Minutes")
+        .setDescription("Minutes (0-59)")
         .setRequired(true)
         .setMaxValue(59)
         .setMinValue(0),
@@ -18,7 +18,7 @@ export const command: SlashCommand = {
     .addIntegerOption((option) =>
       option
         .setName("sec")
-        .setDescription("Seconds")
+        .setDescription("Seconds (0-59)")
         .setMaxValue(59)
         .setMinValue(0),
     ),
@@ -69,15 +69,33 @@ export const command: SlashCommand = {
         );
 
         await setTimeout(10 * 1000); // 10 seconds
-        await followUp.delete().catch(() => null); // 削除失敗は無視
-        logger.debug(
-          { ...context, messageId: followUp.id },
-          "Deleted follow up message",
-        );
+        await followUp
+          .delete()
+          .then(() =>
+            logger.debug(
+              { ...context, messageId: followUp.id },
+              "Deleted follow up message",
+            ),
+          )
+          .catch((err) =>
+            logger.warn(
+              { err, ...context, messageId: followUp.id },
+              "Failed to delete follow up message",
+            ),
+          );
 
         await setTimeout(50 * 1000); // 50 seconds
-        await message.delete().catch(() => null); // 削除失敗は無視
-        logger.debug({ ...context, messageId }, "Deleted timer message");
+        await message
+          .delete()
+          .then(() =>
+            logger.debug({ ...context, messageId }, "Deleted timer message"),
+          )
+          .catch((err) =>
+            logger.warn(
+              { err, ...context, messageId },
+              "Failed to delete timer message",
+            ),
+          );
       }
     } catch (err) {
       logger.error({ err, ...context }, "Failed timer post-processing");
