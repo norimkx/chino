@@ -1,19 +1,9 @@
 import { getLogger } from "@/lib/context";
 import { wrapCronJob } from "@/lib/contextHelper";
-import { hsr } from "@/lib/hoyolab";
+import { ExtendedHSRNote, hsr } from "@/lib/hoyolab";
 import { DiscordWebhook } from "@/types/chino";
 import { CronJob } from "cron";
 import { EmbedBuilder, WebhookClient } from "discord.js";
-import { IHSRNote } from "node-hoyolab";
-
-interface ExtendedHSRNote extends IHSRNote {
-  current_stamina: number;
-  max_stamina: number;
-  stamina_recover_time: number;
-  stamina_full_ts: number;
-  current_train_score: number;
-  max_train_score: number;
-}
 
 export const webhook: DiscordWebhook = {
   execute: (webhookClient) => {

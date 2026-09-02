@@ -1,15 +1,10 @@
 import { getLogger } from "@/lib/context";
 import { wrapCronJob } from "@/lib/contextHelper";
-import { hsr } from "@/lib/hoyolab";
+import { ExtendedHSRNote, hsr } from "@/lib/hoyolab";
 import { prisma } from "@/lib/prisma";
 import { DiscordWebhook } from "@/types/chino";
 import { WebhookClient } from "discord.js";
-import { IHSRNote } from "node-hoyolab";
 import { setTimeout } from "node:timers/promises";
-
-interface ExtendedHSRNote extends IHSRNote {
-  stamina_full_ts: number;
-}
 
 // 全ての閾値に到達済みの場合、開拓力の消費 (周期リセット) を検知するためのポーリング間隔
 const POLL_INTERVAL_SEC = 60 * 60;

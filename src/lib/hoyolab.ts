@@ -3,6 +3,7 @@ import {
   GenshinRegion,
   HonkaiStarRail,
   HsrRegion,
+  IHSRNote,
   LanguageEnum,
 } from "node-hoyolab";
 
@@ -27,3 +28,11 @@ export const hsr = new HonkaiStarRail({
   region: HsrRegion.ASIA,
   uid: hsrUid,
 });
+
+// hsr.record.note() のレスポンスには IHSRNote に定義されていないフィールドが
+// 含まれるため、実際に使用するフィールドを追加した型
+export interface ExtendedHSRNote extends IHSRNote {
+  stamina_full_ts: number;
+  current_train_score: number;
+  max_train_score: number;
+}
