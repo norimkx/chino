@@ -44,14 +44,10 @@ const sendDailyReport = async (
   // 1. 開拓力情報のフォーマット
   const staminaStatus = `${note.current_stamina.toFixed()} / ${note.max_stamina.toFixed()}`;
 
-  let staminaRecoveryInfo = "";
-  if (note.current_stamina >= note.max_stamina) {
-    staminaRecoveryInfo = "上限に達しました";
-  } else {
-    staminaRecoveryInfo = [
-      `上限回復: <t:${note.stamina_full_ts.toFixed()}:s> (<t:${note.stamina_full_ts.toFixed()}:R>)`,
-    ].join("\n");
-  }
+  const staminaRecoveryInfo =
+    note.current_stamina >= note.max_stamina
+      ? "上限に達しました"
+      : `上限回復: <t:${note.stamina_full_ts.toFixed()}:s> (<t:${note.stamina_full_ts.toFixed()}:R>)`;
 
   // 2. デイリー訓練進捗のフォーマット
   const isDailyCleared = note.current_train_score >= note.max_train_score;
