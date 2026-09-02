@@ -77,7 +77,19 @@ const notifyStaminaThreshold = async (
     logger.info({ remainingTime }, "Waiting to notify hsr stamina threshold");
     staminaNotified = true;
     await setTimeout(remainingTime * 1000);
-    const message = await sendAlert(webhookClient, note);
+
+    // 待機中に開拓力が消費されている可能性があるため、最新の状態を再取得して確認
+    const latestNote = (await hsr.record.note()) as ExtendedHSRNote;
+    if (latestNote.current_stamina < STAMINA_THRESHOLD) {
+      logger.info(
+        { currentStamina: latestNote.current_stamina },
+        "Skipping to notify hsr stamina threshold: stamina consumed while waiting",
+      );
+      staminaNotified = false;
+      return;
+    }
+
+    const message = await sendAlert(webhookClient, latestNote);
     logger.info({ messageId: message.id }, "Notified hsr stamina threshold");
     return;
   }
