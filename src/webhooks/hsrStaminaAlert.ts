@@ -107,8 +107,18 @@ const notifyStaminaThreshold = async (
       ? state?.notified2hFullTs
       : state?.notified10mFullTs;
 
-  // 前回通知時と到達予定時刻が同じ場合、同じ周期内での通知済みとみなしスキップする
-  if (notifiedFullTs?.getTime() === fullTs.getTime()) {
+  // API が返す stamina_recover_time は整数秒に丸められているため、同一周期内でも
+  // ポーリングのたびに逆算した stamina_full_ts が数秒程度ブレることがある。
+  // 実際の回復周期同士は (最短でも数分以上) 十分に離れているため、この誤差を
+  // 吸収しつつ別周期の到達を見逃さない範囲で許容誤差を設ける。
+  const FULL_TS_JITTER_TOLERANCE_MS = 60 * 1000;
+
+  // 前回通知時と到達予定時刻がほぼ同じ場合、同じ周期内での通知済みとみなしスキップする
+  if (
+    notifiedFullTs &&
+    Math.abs(notifiedFullTs.getTime() - fullTs.getTime()) <=
+      FULL_TS_JITTER_TOLERANCE_MS
+  ) {
     logger.info(
       { threshold: threshold.key },
       "Skipping to notify hsr stamina threshold: already notified",
