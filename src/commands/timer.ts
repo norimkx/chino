@@ -71,31 +71,31 @@ export const command: SlashCommand = {
         await setTimeout(10 * 1000); // 10 seconds
         await followUp
           .delete()
-          .then(() =>
+          .then(() => {
             logger.debug(
               { ...context, messageId: followUp.id },
               "Deleted follow up message",
-            ),
-          )
-          .catch((err) =>
+            );
+          })
+          .catch((err: unknown) => {
             logger.warn(
               { err, ...context, messageId: followUp.id },
               "Failed to delete follow up message",
-            ),
-          );
+            );
+          });
 
         await setTimeout(50 * 1000); // 50 seconds
         await message
           .delete()
-          .then(() =>
-            logger.debug({ ...context, messageId }, "Deleted timer message"),
-          )
-          .catch((err) =>
+          .then(() => {
+            logger.debug({ ...context, messageId }, "Deleted timer message");
+          })
+          .catch((err: unknown) => {
             logger.warn(
               { err, ...context, messageId },
               "Failed to delete timer message",
-            ),
-          );
+            );
+          });
       }
     } catch (err) {
       logger.error({ err, ...context }, "Failed timer post-processing");
