@@ -1,3 +1,4 @@
+import { HsrStaminaAlertState } from "@/generated/prisma/client";
 import { getLogger } from "@/lib/context";
 import { wrapCronJob } from "@/lib/contextHelper";
 import { ExtendedHSRNote, hsr } from "@/lib/hoyolab";
@@ -16,14 +17,20 @@ const FETCH_RETRY_INTERVAL_SEC = 10 * 60;
 const STATE_ID = 1;
 
 interface StaminaThreshold {
-  key: "twoHour" | "tenMinute";
-  // 上限到達の何秒前に通知するか
+  key: "sixHour" | "twoHour" | "tenMinute" | "full";
+  // 上限到達の何秒前に通知するか ( 満タン到達通知は0 )
   secBeforeFull: number;
   buildMessage: (note: ExtendedHSRNote) => string;
 }
 
 // 上限到達が早い順 (残り時間が長い順) に並べる
 const STAMINA_THRESHOLDS: StaminaThreshold[] = [
+  {
+    key: "sixHour",
+    secBeforeFull: 6 * 60 * 60,
+    buildMessage: (note) =>
+      `⚡ 開拓力の回復完了まで残り6時間です。回復完了: <t:${note.stamina_full_ts.toFixed()}:t>`,
+  },
   {
     key: "twoHour",
     secBeforeFull: 2 * 60 * 60,
@@ -35,6 +42,11 @@ const STAMINA_THRESHOLDS: StaminaThreshold[] = [
     secBeforeFull: 10 * 60,
     buildMessage: (note) =>
       `⚡ 開拓力の回復完了まで残り10分です。回復完了: <t:${note.stamina_full_ts.toFixed()}:t>`,
+  },
+  {
+    key: "full",
+    secBeforeFull: 0,
+    buildMessage: () => "⚡ 開拓力が満タンになりました。",
   },
 ];
 
@@ -102,10 +114,7 @@ const notifyStaminaThreshold = async (
   const state = await prisma.hsrStaminaAlertState.findUnique({
     where: { id: STATE_ID },
   });
-  const notifiedFullTs =
-    threshold.key === "twoHour"
-      ? state?.notified2hFullTs
-      : state?.notified10mFullTs;
+  const notifiedFullTs = getNotifiedFullTs(state, threshold.key);
 
   // API が返す stamina_recover_time は整数秒に丸められているため、同一周期内でも
   // ポーリングのたびに逆算した stamina_full_ts が数秒程度ブレることがある。
@@ -134,10 +143,7 @@ const notifyStaminaThreshold = async (
 
   const message = await webhookClient.send(threshold.buildMessage(note));
 
-  const updateData =
-    threshold.key === "twoHour"
-      ? { notified2hFullTs: fullTs }
-      : { notified10mFullTs: fullTs };
+  const updateData = buildNotifiedFullTsUpdate(threshold.key, fullTs);
   await prisma.hsrStaminaAlertState.upsert({
     where: { id: STATE_ID },
     update: updateData,
@@ -148,4 +154,36 @@ const notifyStaminaThreshold = async (
     { messageId: message.id, threshold: threshold.key },
     "Notified hsr stamina threshold",
   );
+};
+
+const getNotifiedFullTs = (
+  state: HsrStaminaAlertState | null,
+  key: StaminaThreshold["key"],
+): Date | null | undefined => {
+  switch (key) {
+    case "sixHour":
+      return state?.notified6hFullTs;
+    case "twoHour":
+      return state?.notified2hFullTs;
+    case "tenMinute":
+      return state?.notified10mFullTs;
+    case "full":
+      return state?.notifiedFullTs;
+  }
+};
+
+const buildNotifiedFullTsUpdate = (
+  key: StaminaThreshold["key"],
+  fullTs: Date,
+) => {
+  switch (key) {
+    case "sixHour":
+      return { notified6hFullTs: fullTs };
+    case "twoHour":
+      return { notified2hFullTs: fullTs };
+    case "tenMinute":
+      return { notified10mFullTs: fullTs };
+    case "full":
+      return { notifiedFullTs: fullTs };
+  }
 };
