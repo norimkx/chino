@@ -113,12 +113,18 @@ const notifyStaminaThreshold = async (
   // 吸収しつつ別周期の到達を見逃さない範囲で許容誤差を設ける。
   const FULL_TS_JITTER_TOLERANCE_MS = 60 * 1000;
 
-  // 前回通知時と到達予定時刻がほぼ同じ場合、同じ周期内での通知済みとみなしスキップする
-  if (
-    notifiedFullTs &&
-    Math.abs(notifiedFullTs.getTime() - fullTs.getTime()) <=
-      FULL_TS_JITTER_TOLERANCE_MS
-  ) {
+  // 開拓力が既に上限到達済み (stamina_recover_time === 0) の間は、API が返す
+  // stamina_full_ts が本物の到達予定時刻ではなく「現在時刻」に置き換わり続けるため、
+  // 到達予定時刻の比較による同一周期判定ができない。この場合は一度でも通知済みであれば
+  // 上限到達が続く限り再通知しない。開拓力が消費され新たな回復サイクルが始まれば
+  // stamina_recover_time > 0 に戻り、通常の到達予定時刻比較による判定に切り替わる。
+  const alreadyNotified =
+    notifiedFullTs != null &&
+    (note.stamina_recover_time === 0 ||
+      Math.abs(notifiedFullTs.getTime() - fullTs.getTime()) <=
+        FULL_TS_JITTER_TOLERANCE_MS);
+
+  if (alreadyNotified) {
     logger.info(
       { threshold: threshold.key },
       "Skipping to notify hsr stamina threshold: already notified",
