@@ -45,8 +45,8 @@ const sendDailyReport = async (
   const staminaStatus = `**${note.current_stamina.toFixed()}** / ${note.max_stamina.toFixed()}`;
   const staminaRecoveryInfo =
     note.current_stamina >= note.max_stamina
-      ? "上限に達しました"
-      : `<t:${note.stamina_full_ts.toFixed()}:t> に回復完了`;
+      ? "満タンになりました"
+      : `<t:${note.stamina_full_ts.toFixed()}:t> に全回復`;
 
   // 2. デイリー訓練進捗のフォーマット
   const isDailyCleared = note.current_train_score >= note.max_train_score;

@@ -29,24 +29,24 @@ const STAMINA_THRESHOLDS: StaminaThreshold[] = [
     key: "sixHour",
     secBeforeFull: 6 * 60 * 60,
     buildMessage: (note) =>
-      `⚡ 開拓力の回復完了まで残り6時間です。回復完了: <t:${note.stamina_full_ts.toFixed()}:t>`,
+      `⚡ 開拓力の回復完了まで残り6時間です。<t:${note.stamina_full_ts.toFixed()}:t> に全回復`,
   },
   {
     key: "twoHour",
     secBeforeFull: 2 * 60 * 60,
     buildMessage: (note) =>
-      `⚡ 開拓力の回復完了まで残り2時間です。回復完了: <t:${note.stamina_full_ts.toFixed()}:t>`,
+      `⚡ 開拓力の回復完了まで残り2時間です。<t:${note.stamina_full_ts.toFixed()}:t> に全回復`,
   },
   {
     key: "tenMinute",
     secBeforeFull: 10 * 60,
     buildMessage: (note) =>
-      `⚡ 開拓力の回復完了まで残り10分です。回復完了: <t:${note.stamina_full_ts.toFixed()}:t>`,
+      `⚡ 開拓力の回復完了まで残り10分です。<t:${note.stamina_full_ts.toFixed()}:t> に全回復`,
   },
   {
     key: "full",
     secBeforeFull: 0,
-    buildMessage: () => "⚡ 開拓力が満タンになりました。",
+    buildMessage: () => "⚡ 開拓力が満タンになりました",
   },
 ];
 
