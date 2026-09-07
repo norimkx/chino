@@ -34,10 +34,8 @@ model XMessage {
 }
 
 model HsrStaminaAlertState {
-  id                Int       @id
-  notified6hFullTs  DateTime? @db.Timestamptz(6)
-  notified2hFullTs  DateTime? @db.Timestamptz(6)
-  notified10mFullTs DateTime? @db.Timestamptz(6)
-  notifiedFullTs    DateTime? @db.Timestamptz(6)
-  updatedAt         DateTime  @updatedAt @db.Timestamptz(6)
+  id                    Int       @id
+  lastNotifiedThreshold String?
+  lastNotifiedFullTs    DateTime? @db.Timestamptz(6)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(6)
 }

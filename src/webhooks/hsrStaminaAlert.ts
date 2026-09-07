@@ -1,4 +1,3 @@
-import { HsrStaminaAlertState } from "@/generated/prisma/client";
 import { getLogger } from "@/lib/context";
 import { wrapCronJob } from "@/lib/contextHelper";
 import { ExtendedHSRNote, hsr } from "@/lib/hoyolab";
@@ -82,20 +81,33 @@ const tick = async (webhookClient: WebhookClient): Promise<void> => {
   // 上限到達までの残り時間 (サーバー側で計算済みの正確な値をそのまま使う)
   const secondsUntilFull = note.stamina_recover_time;
 
+  // 現在の残り時間から見て、直近に到達済みの閾値 (=今まさに通知判定すべき閾値) と
+  // まだ到達していない直近の閾値 (=次に待機すべき閾値) を1回の走査で求める。
+  // 既に通過済みの閾値は、そのタイミングの tick で処理済みのため再チェック不要。
+  let currentThreshold: StaminaThreshold | undefined;
+  let nextThreshold: StaminaThreshold | undefined;
   for (const threshold of STAMINA_THRESHOLDS) {
     if (secondsUntilFull > threshold.secBeforeFull) {
-      // 未到達: 到達予定時刻まで直接待機する (消費されない限り前倒しにはならないため)
-      const waitSec = secondsUntilFull - threshold.secBeforeFull;
-      logger.info(
-        { waitSec, threshold: threshold.key },
-        "Waiting until hsr stamina reaches threshold",
-      );
-      await setTimeout(waitSec * 1000);
-      return;
+      nextThreshold = threshold;
+      break;
     }
+    currentThreshold = threshold;
+  }
 
+  if (currentThreshold) {
     // 到達済み: 通知する (同一周期内で通知済みの場合はスキップ)
-    await notifyStaminaThreshold(webhookClient, note, threshold);
+    await notifyStaminaThreshold(webhookClient, note, currentThreshold);
+  }
+
+  if (nextThreshold) {
+    // 未到達: 到達予定時刻まで直接待機する (消費されない限り前倒しにはならないため)
+    const waitSec = secondsUntilFull - nextThreshold.secBeforeFull;
+    logger.info(
+      { waitSec, threshold: nextThreshold.key },
+      "Waiting until hsr stamina reaches threshold",
+    );
+    await setTimeout(waitSec * 1000);
+    return;
   }
 
   // 全ての閾値に到達済み: 消費を検知するため一定間隔でポーリングする
@@ -114,7 +126,6 @@ const notifyStaminaThreshold = async (
   const state = await prisma.hsrStaminaAlertState.findUnique({
     where: { id: STATE_ID },
   });
-  const notifiedFullTs = getNotifiedFullTs(state, threshold.key);
 
   // API が返す stamina_recover_time は整数秒に丸められているため、同一周期内でも
   // ポーリングのたびに逆算した stamina_full_ts が数秒程度ブレることがある。
@@ -128,10 +139,11 @@ const notifyStaminaThreshold = async (
   // 上限到達が続く限り再通知しない。開拓力が消費され新たな回復サイクルが始まれば
   // stamina_recover_time > 0 に戻り、通常の到達予定時刻比較による判定に切り替わる。
   const alreadyNotified =
-    notifiedFullTs != null &&
+    state?.lastNotifiedThreshold === threshold.key &&
     (note.stamina_recover_time === 0 ||
-      Math.abs(notifiedFullTs.getTime() - fullTs.getTime()) <=
-        FULL_TS_JITTER_TOLERANCE_MS);
+      (state.lastNotifiedFullTs != null &&
+        Math.abs(state.lastNotifiedFullTs.getTime() - fullTs.getTime()) <=
+          FULL_TS_JITTER_TOLERANCE_MS));
 
   if (alreadyNotified) {
     logger.info(
@@ -143,7 +155,10 @@ const notifyStaminaThreshold = async (
 
   const message = await webhookClient.send(threshold.buildMessage(note));
 
-  const updateData = buildNotifiedFullTsUpdate(threshold.key, fullTs);
+  const updateData = {
+    lastNotifiedThreshold: threshold.key,
+    lastNotifiedFullTs: fullTs,
+  };
   await prisma.hsrStaminaAlertState.upsert({
     where: { id: STATE_ID },
     update: updateData,
@@ -154,36 +169,4 @@ const notifyStaminaThreshold = async (
     { messageId: message.id, threshold: threshold.key },
     "Notified hsr stamina threshold",
   );
-};
-
-const getNotifiedFullTs = (
-  state: HsrStaminaAlertState | null,
-  key: StaminaThreshold["key"],
-): Date | null | undefined => {
-  switch (key) {
-    case "sixHour":
-      return state?.notified6hFullTs;
-    case "twoHour":
-      return state?.notified2hFullTs;
-    case "tenMinute":
-      return state?.notified10mFullTs;
-    case "full":
-      return state?.notifiedFullTs;
-  }
-};
-
-const buildNotifiedFullTsUpdate = (
-  key: StaminaThreshold["key"],
-  fullTs: Date,
-) => {
-  switch (key) {
-    case "sixHour":
-      return { notified6hFullTs: fullTs };
-    case "twoHour":
-      return { notified2hFullTs: fullTs };
-    case "tenMinute":
-      return { notified10mFullTs: fullTs };
-    case "full":
-      return { notifiedFullTs: fullTs };
-  }
 };
