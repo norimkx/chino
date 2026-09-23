@@ -1,6 +1,6 @@
 import { getLogger } from "@/lib/context";
 import { wrapCronJob } from "@/lib/contextHelper";
-import { genshin, hsr } from "@/lib/hoyolab";
+import { hsr } from "@/lib/hoyolab";
 import { DiscordWebhook } from "@/types/chino";
 import { CronJob } from "cron";
 import { EmbedBuilder } from "discord.js";
@@ -16,20 +16,15 @@ export const webhook: DiscordWebhook = {
 
         try {
           // ログインボーナス取得
-          const genshinClaim = await genshin.daily.claim();
-          logger.info({ genshinClaim }, "Claimed genshin daily reward");
           const hsrClaim = await hsr.daily.claim();
           logger.info({ hsrClaim }, "Claimed hsr daily reward");
 
           // IDailyClaim.reward は正しく取得できない場合があるため、報酬情報は daily.reward() で取得する
           const day = getJSTDay(new Date());
-          const genshinReward = await genshin.daily.reward(day);
-          logger.info({ genshinReward }, "Fetched genshin reward info");
           const hsrReward = await hsr.daily.reward(day);
           logger.info({ hsrReward }, "Fetched hsr reward info");
 
           const embeds = [
-            createEmbed("原神 ログインボーナス", genshinClaim, genshinReward),
             createEmbed("スタレ ログインボーナス", hsrClaim, hsrReward),
           ];
 
